@@ -1,0 +1,47 @@
+/* The app's own date picker: a floating card at the bottom on phones, centred on wider screens. Above sheets (z 50). */
+.cal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); }
+.cal-backdrop { position: absolute; inset: 0; background: rgba(19, 21, 18, .42); }
+.cal-panel { position: relative; width: 100%; max-width: 372px; max-height: 100%; overflow-y: auto; padding: 18px 16px 14px; border-radius: 32px; background: var(--surface); color: var(--text); box-shadow: 0 30px 70px -24px rgba(19, 21, 18, .5); }
+@media (min-width: 640px) { .cal { align-items: center; } }
+
+.cal button { font: inherit; border: 0; cursor: pointer; color: inherit; background: transparent; }
+.cal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.cal .cal-title { margin-right: auto; display: flex; align-items: baseline; gap: 8px; padding: 2px 8px; border-radius: 16px; font-family: 'Outfit', 'Manrope', sans-serif; font-weight: 300; font-size: 28px; line-height: 1.25; letter-spacing: -0.02em; text-align: left; }
+.cal-title small { font-size: 18px; color: var(--muted); }
+.cal .cal-title:hover { background: var(--surface-2); }
+.cal .cal-round { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); transition: transform .15s; }
+.cal .cal-round:active { transform: scale(.9); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.cal-names { margin-bottom: 4px; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.cal .cal-day { justify-self: center; width: 42px; max-width: 100%; height: 42px; border-radius: 50%; font-family: 'Outfit', 'Manrope', sans-serif; font-size: 17px; font-weight: 300; }
+.cal .cal-day.out { color: var(--muted); opacity: .6; }
+.cal .cal-day.now { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 500; }
+.cal .cal-day.on { background: var(--text); color: var(--surface); opacity: 1; font-weight: 400; }
+
+/* Week mode: each row is one week, so the selection runs the whole row */
+.cal-byweek .cal-day { justify-self: stretch; width: 100%; }
+.cal .cal-byweek .cal-day { border-radius: 0; }
+.cal .cal-byweek .cal-day.rowstart { border-radius: 999px 0 0 999px; }
+.cal .cal-byweek .cal-day.rowend { border-radius: 0 999px 999px 0; }
+.cal .cal-byweek .cal-day.inweek.inweek { background: var(--text); color: var(--surface); opacity: 1; }
+.cal .cal-byweek .cal-day.inweek.out { color: color-mix(in srgb, var(--surface) 65%, transparent); }
+/* A ring would break the row's pill, so today is marked by an underline here */
+.cal .cal-byweek .cal-day.now { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+/* Hover marks only the day under the cursor: a grey circle with black text, also on top of a selected day or week */
+.cal .cal-grid .cal-day.cal-day:hover { background: var(--line); color: var(--text); opacity: 1; }
+/* In week mode the cells are wider than tall, so the circle is painted inside and the row keeps its colour around it */
+.cal .cal-byweek .cal-day.cal-day:hover { background: radial-gradient(circle closest-side, var(--line) 96%, transparent); }
+.cal .cal-byweek .cal-day.inweek.cal-day:hover { background: radial-gradient(circle closest-side, var(--line) 96%, var(--text)); }
+
+.cal-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-height: 282px; align-content: center; }
+.cal .cal-month { height: 52px; border-radius: 999px; background: var(--surface-2); font-weight: 600; font-size: 14px; }
+.cal .cal-month.on { background: var(--text); color: var(--surface); }
+
+.cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cal .cal-text { padding: 10px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.cal .cal-now { padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; }

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { fmtDMY } from '../lib/dates'
 import { num, parseNum } from '../lib/format'
+import { CalendarDialog } from './Calendar'
 
 // ─── Hero: the big "balance" value at the top of every page
 export function Hero(props: {
@@ -395,24 +396,29 @@ export function Segmented<T extends string>(props: {
  * sits on top so tapping anywhere opens the system date picker.
  */
 export function DateInput(props: { value: string | null | undefined; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
   return (
-    <span className="ui-date relative inline-flex h-10 items-center gap-2 rounded-xl bg-surface-2 px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-accent">
-      <span className={clsx('tabular-nums', !props.value && 'text-muted')}>{props.value ? fmtDMY(props.value) : 'ηη/μμ/εεεε'}</span>
-      <CalendarDays size={16} className="text-muted" />
-      <input
-        type="date"
-        value={props.value ?? ''}
-        onChange={(e) => props.onChange(e.target.value)}
-        onClick={(e) => {
-          try {
-            e.currentTarget.showPicker()
-          } catch {
-            // Older browsers: the native control handles the tap itself.
-          }
-        }}
-        className="absolute inset-0 h-full w-full opacity-0"
-      />
-    </span>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="ui-date inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-surface-2 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span className={clsx('tabular-nums', !props.value && 'text-muted')}>{props.value ? fmtDMY(props.value) : 'ηη/μμ/εεεε'}</span>
+        <CalendarDays size={16} className="text-muted" />
+      </button>
+      {open && (
+        <CalendarDialog
+          value={props.value}
+          title="Επιλογή ημερομηνίας"
+          onClose={() => setOpen(false)}
+          onPick={(v) => {
+            setOpen(false)
+            props.onChange(v)
+          }}
+        />
+      )}
+    </>
   )
 }
 

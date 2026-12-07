@@ -269,6 +269,15 @@ type ReminderRow = {
 type Nullable<T> = { [K in keyof T]: T[K] | null }
 type InsertOf<T, Required extends keyof T> = Partial<T> & Pick<T, Required>
 
+type AppSettingsRow = {
+  user_id: string
+  countdown_date: string | null
+  green_under: number
+  green_over: number
+  yellow_under: number
+  yellow_over: number
+}
+
 type Table<Row, Req extends keyof Row, Rel = []> = {
   Row: Row
   Insert: InsertOf<Row, Req>
@@ -336,6 +345,7 @@ export type Database = {
   public: {
     Tables: {
       activities: Table<ActivityRow, 'name'>
+      app_settings: Table<AppSettingsRow, never>
       body_photos: Table<BodyPhotoRow, 'taken_on' | 'path' | 'thumb_path'>
       daily_log: Table<DailyLogRow, 'date'>
       distance_efforts: Table<DistanceEffortRow, 'distance_id' | 'date'>

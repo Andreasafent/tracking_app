@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import clsx from 'clsx'
 import { Calculator, ChevronLeft, ChevronRight, Copy, ListPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { DayPick } from '../components/DayPick'
 import { useEffect, useState } from 'react'
 import { SavedMealPicker } from '../components/SavedMealPicker'
 import { Button, ErrorNote, Sheet, Segmented, TextInput, Field, NumberInput } from '../components/ui'
@@ -69,6 +70,14 @@ export function Macros() {
           <div className="da-date">{fmtDay(date)}</div>
         </div>
         <div className="da-nav">
+          <DayPick
+            value={date}
+            label="Επιλογή ημέρας"
+            onChange={(v) => {
+              setDir(v > date ? 'next' : 'prev')
+              setDate(v)
+            }}
+          />
           <button
             type="button"
             className="da-today"

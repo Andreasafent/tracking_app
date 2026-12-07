@@ -94,6 +94,15 @@ export function entryFromRecipe(items: MealItem[], servings: number, foods: Food
   }
 }
 
+/** A food whose values are given per 1 g (olive oil) is measured gram by gram. */
+const byTheGram = (food: Food | undefined) => food?.unit === 'g' && food.per_amount === 1
+
+/** The amount a food starts with when added to a meal. */
+export const startAmount = (food: Food) => (food.unit === 'piece' || byTheGram(food) ? 1 : 100)
+
+/** How much one press of the up / down arrows changes an ingredient. */
+export const amountStep = (line: { unit: string; food?: Food }) => (line.unit === 'piece' || byTheGram(line.food) ? 1 : 10)
+
 /** An ingredient being edited (calculator / saved-meal editor). */
 export interface Row {
   foodId: string

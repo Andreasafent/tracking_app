@@ -8,7 +8,7 @@ import { useFoods, useMealEntry, useMeals, usePeriods, useSaveMeal, useTrainingP
 import type { Json, MealSlot } from '../lib/database.types'
 import { addDays, fmtDay, relativeDayLabel, today } from '../lib/dates'
 import { num } from '../lib/format'
-import { addNutrients, itemsOf, itemsOfLines, linesOf, round1, rowsOf, SLOTS, slotLabel, ZERO, type Nutrients, type Row, type MealItem } from '../lib/meals'
+import { addNutrients, amountStep, startAmount, itemsOf, itemsOfLines, linesOf, round1, rowsOf, SLOTS, slotLabel, ZERO, type Nutrients, type Row, type MealItem } from '../lib/meals'
 import { intakeTarget, macroTargets } from '../lib/training'
 import { useSwipe } from '../lib/useSwipe'
 import '../styles/pages.css'
@@ -294,7 +294,7 @@ export function Calculator() {
                     <span className="ca-line-amt">
                       <NumberInput
                         value={l.amount}
-                        step={l.unit === 'piece' ? 1 : 10}
+                        step={amountStep(l)}
                         unit={l.unit === 'piece' ? 'τεμ' : 'g'}
                         onChange={(v) => update({ ...draft, rows: draft.rows.map((r, j) => (j === i ? { ...r, amount: v } : r)) })}
                       />
@@ -370,7 +370,7 @@ export function Calculator() {
         onPick={(f) =>
           update({
             ...draftRef.current,
-            rows: [...draftRef.current.rows, { foodId: f.id, amount: f.unit === 'piece' ? 1 : 100 }],
+            rows: [...draftRef.current.rows, { foodId: f.id, amount: startAmount(f) }],
           })
         }
         onNewFood={(name) => navigate(`/foods?new=${encodeURIComponent(name)}&back=1`)}

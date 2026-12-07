@@ -18,6 +18,21 @@ export function useSummaries(from: ISODate, to: ISODate) {
   })
 }
 
+/** Calories of every day there is, oldest first. Read in pages: one request returns at most 1000 rows. */
+export function useIntakeHistory() {
+  return useQuery({
+    queryKey: ['summary', 'history'],
+    queryFn: async () => {
+      const all: { date: string | null; kcal: number | null }[] = []
+      for (let from = 0; ; from += 1000) {
+        const page = must(await supabase.from('daily_summary').select('date, kcal').order('date').range(from, from + 999))
+        all.push(...(page ?? []))
+        if ((page?.length ?? 0) < 1000) return all
+      }
+    },
+  })
+}
+
 export function useDailyLog(date: ISODate) {
   return useQuery({
     queryKey: ['daily_log', date],
@@ -46,6 +61,15 @@ export function useWorkouts(date: ISODate) {
     queryKey: ['workouts', date],
     queryFn: async () =>
       must(await supabase.from('workouts').select('*').eq('date', date).order('created_at')),
+  })
+}
+
+/** The user's preferences; null until something has been saved. */
+export function useAppSettings() {
+  return useQuery({
+    queryKey: ['app_settings'],
+    queryFn: async () => must(await supabase.from('app_settings').select('*').maybeSingle()),
+    staleTime: Infinity,
   })
 }
 
@@ -200,6 +224,13 @@ function useWrite<V, R = unknown>(fn: (v: V) => Promise<R>, keys: string[]) {
       for (const k of [...keys, 'summary']) qc.invalidateQueries({ queryKey: [k] })
     },
   })
+}
+
+export function useSaveAppSettings() {
+  return useWrite(
+    async (v: Update<'app_settings'>) => must(await supabase.from('app_settings').upsert(v, { onConflict: 'user_id' })),
+    ['app_settings'],
+  )
 }
 
 export function useSaveDailyLog() {

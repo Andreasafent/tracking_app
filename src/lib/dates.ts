@@ -25,6 +25,12 @@ export function diffDays(a: ISODate, b: ISODate): number {
   return Math.round((parseISO(a).getTime() - parseISO(b).getTime()) / 86_400_000)
 }
 
+/** 1 for the 1st of January. */
+export const dayOfYear = (s: ISODate): number => diffDays(s, `${s.slice(0, 4)}-01-01`) + 1
+
+/** What ΓΕΝΙΚΑ counts down to until another day is chosen in the settings. */
+export const DEFAULT_COUNTDOWN: ISODate = '2027-07-01'
+
 export function eachDay(from: ISODate, to: ISODate): ISODate[] {
   const out: ISODate[] = []
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(d)
@@ -84,7 +90,7 @@ export const MONTHS = [
   'Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος',
   'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος',
 ]
-const MONTHS_SHORT = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ']
+export const MONTHS_SHORT = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ']
 const DAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο']
 
 export function fmtDay(s: ISODate): string {

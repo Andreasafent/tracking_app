@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { TrendChart } from '../components/Charts'
 import { PageHeader } from '../components/PageHeader'
+import { DayPick } from '../components/DayPick'
 import { ErrorNote, Grid, Hero, Widget } from '../components/ui'
 import { useSummaries } from '../lib/api'
 import { addDays, fmtRange, fmtShort, statsWeek, statsWeeksOfYear, today } from '../lib/dates'
@@ -43,6 +44,7 @@ export function Weekly() {
         sub={fmtRange(week)}
         actions={
           <>
+            <DayPick value={week.from} label="Επιλογή εβδομάδας" week onChange={(v) => go(statsWeek(v).from)} />
             <button type="button" className="da-today" disabled={week.from === thisWeek} onClick={() => go(thisWeek)}>
               Τώρα
             </button>

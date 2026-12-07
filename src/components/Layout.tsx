@@ -9,6 +9,7 @@ import {
   Camera,
   ChartPie,
   Dumbbell,
+  Flame,
   Footprints,
   House,
   Menu,
@@ -28,7 +29,8 @@ import '../styles/pages.css'
 import '../styles/layout.css'
 import '../styles/ui.css'
 
-type Item = { to: string; label: string; icon: LucideIcon }
+/** hidden: left out of the menu for now; the page and its address still work. Remove the flag to bring it back. */
+type Item = { to: string; label: string; icon: LucideIcon; hidden?: boolean }
 
 /** The sidebar, grouped. Labels are the names used throughout the app. */
 const GROUPS: { title: string | null; items: Item[] }[] = [
@@ -45,8 +47,8 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
     items: [
       { to: '/training', label: 'TRAINING PLAN', icon: Dumbbell },
       { to: '/plan', label: 'TARGETS', icon: Target },
-      { to: '/running', label: 'MARATHON BLOCK', icon: Footprints },
-      { to: '/pacer', label: 'PACER', icon: Timer },
+      { to: '/running', label: 'MARATHON BLOCK', icon: Footprints, hidden: true },
+      { to: '/pacer', label: 'PACER', icon: Timer, hidden: true },
       { to: '/progress', label: 'PROGRESS / PBs', icon: Trophy },
     ],
   },
@@ -69,6 +71,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
   {
     title: 'Στατιστικά',
     items: [
+      { to: '/streak', label: 'STREAK', icon: Flame },
       { to: '/weekly', label: 'WEEKLY STATS', icon: BarChart3 },
       { to: '/monthly', label: 'MONTHLY STATS', icon: CalendarDays },
       { to: '/photos', label: 'ΦΩΤΟ ΠΡΟΟΔΟΥ', icon: Camera },
@@ -90,7 +93,7 @@ function SideContent(props: { onNavigate?: () => void }) {
         {GROUPS.map((g, gi) => (
           <div key={gi} className="la-groupwrap">
             {g.title && <div className="la-group">{g.title}</div>}
-            {g.items.map(({ to, label, icon: Icon }) => (
+            {g.items.filter((i) => !i.hidden).map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}

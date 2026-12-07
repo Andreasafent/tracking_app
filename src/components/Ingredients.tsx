@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { num } from '../lib/format'
-import type { Line } from '../lib/meals'
+import { amountStep, type Line } from '../lib/meals'
 import { NumberInput, Widget } from './ui'
 
 /** The ingredient list shared by the calculator and the saved-meal editor. */
@@ -46,7 +46,7 @@ export function Ingredients(props: {
               <span className="ca-line-amt">
                 <NumberInput
                   value={l.amount}
-                  step={l.unit === 'piece' ? 1 : 10}
+                  step={amountStep(l)}
                   unit={l.unit === 'piece' ? 'τεμ' : 'g'}
                   onChange={(v) => props.onAmount(i, v)}
                 />

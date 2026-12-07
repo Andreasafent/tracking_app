@@ -6,9 +6,10 @@ import { GroupSheet, type GroupKey } from '../components/DailyFields'
 import { DuePayments } from '../components/DuePayments'
 import { ReminderBanners } from '../components/ReminderBanners'
 import { WorkoutSheet } from '../components/WorkoutSheet'
+import { DayPick } from '../components/DayPick'
 import { ErrorNote } from '../components/ui'
-import { useActivities, useDailyLog, usePeriods, useSummaries, useTrainingPlans, useWorkouts } from '../lib/api'
-import { addDays, fmtDay, today } from '../lib/dates'
+import { useActivities, useAppSettings, useDailyLog, usePeriods, useSummaries, useTrainingPlans, useWorkouts } from '../lib/api'
+import { DEFAULT_COUNTDOWN, addDays, dayOfYear, diffDays, fmtDMY, fmtDay, today } from '../lib/dates'
 import { num, signed } from '../lib/format'
 import { KCAL_PER_KG } from '../lib/stats'
 import { intakeTarget, macroTargets } from '../lib/training'
@@ -83,6 +84,7 @@ export function Genika() {
 
   const summaries = useSummaries(addDays(date, -13), date)
   const log = useDailyLog(date).data
+  const settings = useAppSettings()
   const workouts = useWorkouts(date).data ?? []
   const activities = useActivities().data ?? []
   const period = usePeriods().data?.find((p) => p.start_date <= date && p.end_date >= date)
@@ -91,6 +93,9 @@ export function Genika() {
   const targets = macroTargets(date, plans, period)
   const s = summaries.data?.find((r) => r.date === date)
 
+  // Not shown until the settings have loaded, so a saved date never flashes the default first.
+  const countdown = settings.data === undefined ? null : (settings.data?.countdown_date ?? DEFAULT_COUNTDOWN)
+  const daysLeft = countdown ? diffDays(countdown, date) : 0
   const eaten = d.target ? Math.min(1, d.kcal / d.target) : 0
   const rows = summaries.data ?? []
   const weightSeries = rows.filter((r) => r.weight != null).map((r) => ({ date: r.date as string, weight: r.weight as number }))
@@ -116,11 +121,35 @@ export function Genika() {
   return (
     <div className="da da-flat" {...swipe}>
       <header className="da-top">
-        <div>
-          <h2 className="da-title">{d.label}</h2>
-          <div className="da-date">{fmtDay(date)}</div>
+        <div className="da-heading">
+          <div>
+            <h2 className="da-title">{d.label}</h2>
+            <div className="da-date">{fmtDay(date)}</div>
+          </div>
+          <dl className="da-counts">
+            <div>
+              <dt>ημέρα του έτους</dt>
+              <dd className="da-num">{dayOfYear(date)}</dd>
+            </div>
+            {countdown && (
+              <div>
+                <dt>
+                  {daysLeft >= 0 ? 'μέρες ως' : 'μέρες από'} {fmtDMY(countdown)}
+                </dt>
+                <dd className="da-num">{Math.abs(daysLeft)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
         <div className="da-nav">
+          <DayPick
+            value={date}
+            label="Επιλογή ημέρας"
+            onChange={(v) => {
+              setDir(v > date ? 'next' : 'prev')
+              d.pick(v)
+            }}
+          />
           <button
             type="button"
             className="da-today"

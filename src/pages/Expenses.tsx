@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { DayPick } from '../components/DayPick'
 import { useEffect, useState } from 'react'
 import { DuePayments } from '../components/DuePayments'
 import { ExpenseSheet, type ExpenseTarget } from '../components/ExpenseSheet'
@@ -50,6 +51,14 @@ export function Expenses() {
           <div className="da-date">{fmtDay(date)}</div>
         </div>
         <div className="da-nav">
+          <DayPick
+            value={date}
+            label="Επιλογή ημέρας"
+            onChange={(v) => {
+              setDir(v > date ? 'next' : 'prev')
+              setDate(v)
+            }}
+          />
           <button
             type="button"
             className="da-today"

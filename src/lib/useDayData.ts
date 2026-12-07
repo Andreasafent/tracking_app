@@ -38,6 +38,7 @@ export function useDayData() {
     label: relativeDayLabel(date),
     go: (days: number) => setDate(addDays(date, days)),
     goToday: () => setDate(today()),
+    pick: (v: ISODate) => setDate(v),
     isToday: date === today(),
     loading: summaries.isLoading,
     kcal,

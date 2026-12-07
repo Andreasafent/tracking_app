@@ -2,9 +2,11 @@ import { Archive, ArchiveRestore, LogOut, Pencil, Plus, Trash2 } from 'lucide-re
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { ReminderSettings } from '../components/ReminderSettings'
-import { Button, ErrorNote, Field, Select, Sheet, TextInput, Widget } from '../components/ui'
-import { useActivities, useActivityUsage, useDeleteRow, useSaveRow } from '../lib/api'
+import { Button, DateInput, ErrorNote, Field, NumberInput, Select, Sheet, TextInput, Widget } from '../components/ui'
+import { useActivities, useActivityUsage, useAppSettings, useDeleteRow, useSaveAppSettings, useSaveRow } from '../lib/api'
+import { DEFAULT_LIMITS, type Limits } from '../lib/consistency'
 import type { Activity } from '../lib/database.types'
+import { DEFAULT_COUNTDOWN } from '../lib/dates'
 import { num } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
@@ -77,12 +79,77 @@ export function SettingsPage() {
 
       <ReminderSettings />
 
+      <CountdownSettings />
+
+      <LimitSettings />
+
       <ActivitySheet activity={editing} onClose={() => setEditing(null)} />
 
       <Button variant="danger" className="w-full" onClick={() => supabase.auth.signOut()}>
         <LogOut size={16} /> Αποσύνδεση
       </Button>
     </div>
+  )
+}
+
+function CountdownSettings() {
+  const settings = useAppSettings()
+  const save = useSaveAppSettings()
+  // Show the chosen day straight away, while it is being saved.
+  const value = (save.isPending ? save.variables?.countdown_date : settings.data?.countdown_date) ?? DEFAULT_COUNTDOWN
+  return (
+    <Widget title="Αντίστροφη μέτρηση">
+      <ErrorNote error={settings.error ?? save.error} />
+      <Field label="Ημερομηνία στόχος" hint="Το ΓΕΝΙΚΑ δείχνει πόσες μέρες μένουν">
+        <DateInput value={value} onChange={(countdown_date) => save.mutate({ countdown_date })} />
+      </Field>
+    </Widget>
+  )
+}
+
+const LIMIT_FIELDS: { key: keyof Limits; label: string }[] = [
+  { key: 'green_under', label: 'Πράσινο: κάτω από τον στόχο ως' },
+  { key: 'green_over', label: 'Πράσινο: πάνω από τον στόχο ως' },
+  { key: 'yellow_under', label: 'Κίτρινο: κάτω από τον στόχο ως' },
+  { key: 'yellow_over', label: 'Κίτρινο: πάνω από τον στόχο ως' },
+]
+
+/** How far from the day's calorie target still counts as green or yellow on the STREAK page. */
+function LimitSettings() {
+  const settings = useAppSettings()
+  const save = useSaveAppSettings()
+  const [form, setForm] = useState<Partial<Record<keyof Limits, number | null>>>({})
+  // What is typed, over what is saved, over the defaults. A cleared box stays empty.
+  const value = (k: keyof Limits) => (k in form ? form[k]! : (settings.data?.[k] ?? DEFAULT_LIMITS[k]))
+  const next = Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, value(f.key)])) as Record<keyof Limits, number | null>
+  const complete = LIMIT_FIELDS.every((f) => next[f.key] != null && next[f.key]! >= 0)
+  const ordered = complete && next.yellow_under! >= next.green_under! && next.yellow_over! >= next.green_over!
+  const changed = Object.keys(form).length > 0
+
+  return (
+    <Widget title="Όρια STREAK">
+      <ErrorNote error={settings.error ?? save.error} />
+      {LIMIT_FIELDS.map((f) => (
+        <Field key={f.key} label={f.label}>
+          <NumberInput
+            integer
+            unit="kcal"
+            value={value(f.key)}
+            onChange={(v) => setForm((x) => ({ ...x, [f.key]: v == null ? null : Math.round(v) }))}
+          />
+        </Field>
+      ))}
+      <p className="mt-2 text-xs text-muted">Ό,τι βγαίνει έξω από τα κίτρινα όρια είναι κόκκινο.</p>
+      {complete && !ordered && <p className="mt-1 text-xs text-warn">Το κίτρινο όριο δεν μπορεί να είναι μικρότερο από το πράσινο.</p>}
+      <Button
+        variant="ghost"
+        className="mt-3 w-full"
+        disabled={!changed || !ordered || save.isPending}
+        onClick={() => save.mutate(next as Limits, { onSuccess: () => setForm({}) })}
+      >
+        Αποθήκευση ορίων
+      </Button>
+    </Widget>
   )
 }
 

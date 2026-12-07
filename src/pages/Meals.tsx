@@ -8,7 +8,7 @@ import { Button, ErrorNote, Field, Hero, Loading, NumberInput, Stat, TextInput, 
 import { useDeleteRow, useFoods, useSavedMeals, useSaveRow } from '../lib/api'
 import type { Json, SavedMeal } from '../lib/database.types'
 import { num } from '../lib/format'
-import { addNutrients, entryFromRecipe, itemsOf, itemsOfLines, linesOf, rowsOf, ZERO, type Row } from '../lib/meals'
+import { startAmount, addNutrients, entryFromRecipe, itemsOf, itemsOfLines, linesOf, rowsOf, ZERO, type Row } from '../lib/meals'
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -213,7 +213,7 @@ function MealEditor(props: { meal: SavedMeal | null }) {
         open={picker}
         foods={foods}
         onClose={() => setPicker(false)}
-        onPick={(f) => setRows((rs) => [...rs, { foodId: f.id, amount: f.unit === 'piece' ? 1 : 100 }])}
+        onPick={(f) => setRows((rs) => [...rs, { foodId: f.id, amount: startAmount(f) }])}
         onNewFood={(q) => navigate(`/foods?new=${encodeURIComponent(q)}&back=1`)}
       />
     </div>

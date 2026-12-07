@@ -21,6 +21,7 @@ import { Progress } from './pages/Progress'
 import { Running } from './pages/Running'
 import { SettingsPage } from './pages/Settings'
 import { Shopping } from './pages/Shopping'
+import { Streak } from './pages/Streak'
 import { Training } from './pages/Training'
 import { Weekly } from './pages/Weekly'
 
@@ -62,6 +63,7 @@ export function AppRoutes() {
         <Route path="expenses" element={<Expenses />} />
         <Route path="expense-analysis" element={<ExpenseAnalysis />} />
         <Route path="products" element={<Products />} />
+        <Route path="streak" element={<Streak />} />
         <Route path="weekly" element={<Weekly />} />
         <Route path="monthly" element={<Monthly />} />
         <Route path="photos" element={<Photos />} />
