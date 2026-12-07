@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router'
 import clsx from 'clsx'
 import { Calculator, ChevronLeft, ChevronRight, Copy, ListPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { CopyMealSheet } from '../components/CopyMealSheet'
 import { DayPick } from '../components/DayPick'
 import { useEffect, useState } from 'react'
 import { SavedMealPicker } from '../components/SavedMealPicker'
 import { Button, ErrorNote, Sheet, Segmented, TextInput, Field, NumberInput } from '../components/ui'
-import { useCopyMeals, useDeleteMeal, useFoods, useMeals, usePeriods, useSaveMeal, useTrainingPlans } from '../lib/api'
+import { useDeleteMeal, useFoods, useMeals, usePeriods, useSaveMeal, useTrainingPlans } from '../lib/api'
 import type { Json, MealEntry, MealSlot } from '../lib/database.types'
 import { addDays, fmtDay, relativeDayLabel, today, type ISODate } from '../lib/dates'
 import { num } from '../lib/format'
@@ -23,8 +24,6 @@ export function Macros() {
   const [date, setDate] = useDateParam()
   const navigate = useNavigate()
   const meals = useMeals(date)
-  const prevMeals = useMeals(addDays(date, -1)).data ?? []
-  const copyMeals = useCopyMeals()
   const deleteMeal = useDeleteMeal()
   const foods = useFoods().data ?? []
   const insertMeal = useSaveMeal()
@@ -33,6 +32,7 @@ export function Macros() {
   const intake = intakeTarget(date, plans, period)
   const targets = macroTargets(date, plans, period)
   const [inserting, setInserting] = useState<MealSlot | null>(null)
+  const [copying, setCopying] = useState<MealSlot | null>(null)
   const [editing, setEditing] = useState<{ slot: MealSlot; entry?: MealEntry } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   useEffect(() => {
@@ -98,7 +98,7 @@ export function Macros() {
         </div>
       </header>
 
-      <ErrorNote error={meals.error ?? copyMeals.error ?? deleteMeal.error} />
+      <ErrorNote error={meals.error ?? deleteMeal.error} />
 
       <div key={date} className={anim}>
         <div className="da-grid">
@@ -173,8 +173,6 @@ export function Macros() {
 
           {SLOTS.map((s) => {
             const entries = rows.filter((r) => r.slot === s.value)
-            // Breakfast/lunch/dinner can repeat yesterday's meal in one tap (snacks vary too much).
-            const yesterday = s.value === 'snack' ? [] : prevMeals.filter((r) => r.slot === s.value)
             const act = (fn: () => void) => (e: React.MouseEvent) => {
               e.stopPropagation()
               fn()
@@ -199,18 +197,15 @@ export function Macros() {
                     {s.value === 'snack' && entries.length ? `${s.label} (${entries.length})` : s.label}
                   </h3>
                   <div className="ma-actions">
-                    {s.value !== 'snack' && (
-                      <button
-                        type="button"
-                        className="ma-btn"
-                        aria-label="Ίδιο με χθες"
-                        title={yesterday.length ? `Ίδιο με χθες (${num(total(yesterday, 'kcal'), 0)} kcal)` : 'Χθες δεν υπάρχει καταχώρηση'}
-                        disabled={!yesterday.length || copyMeals.isPending}
-                        onClick={act(() => copyMeals.mutate({ entries: yesterday, date }))}
-                      >
-                        <Copy size={15} />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="ma-btn"
+                      aria-label="Αντιγραφή από άλλη μέρα"
+                      title="Αντιγραφή από άλλη μέρα"
+                      onClick={act(() => setCopying(s.value))}
+                    >
+                      <Copy size={15} />
+                    </button>
                     <button
                       type="button"
                       className="ma-btn"
@@ -314,6 +309,8 @@ export function Macros() {
           </Button>
         }
       />
+
+      <CopyMealSheet date={date} slot={copying} onClose={() => setCopying(null)} />
 
       <MealSheet date={date} editing={editing} onClose={() => setEditing(null)} />
     </div>
