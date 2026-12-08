@@ -240,44 +240,69 @@ export function Macros() {
                     {entries.map((e, i) => {
                       const items = itemsOf(e.items)
                       const armed = confirmDelete === e.id
+                      // Taps inside a meal stay there: only its title opens it, not the card's "new meal".
                       return (
-                        <li key={e.id} className="ma-entry">
-                          <button
-                            type="button"
-                            className="ma-entry-main"
-                            onClick={act(() => {
-                              // Calculator meals reopen in the calculator with their ingredients; quick entries in the form.
-                              if (items.length) navigate(`/calculator?entry=${e.id}`)
-                              else setEditing({ slot: s.value, entry: e })
-                            })}
-                          >
-                            <span className="ma-entry-text">
-                              <span className="ma-entry-name">
-                                {e.name || (s.value === 'snack' ? `Snack ${i + 1}` : 'Καταχώρηση')}
-                                {e.servings > 1 && <span className="da-dim"> · 1/{num(e.servings, 0)} μερίδα</span>}
-                              </span>
-                              {items.length > 0 && (
-                                <span className="ma-entry-sub">
-                                  {items.map((it) => `${it.food} ${num(it.amount, 0)}${it.unit === 'piece' ? 'τεμ' : 'g'}`).join(', ')}
+                        <li key={e.id} className="ma-entry ma-meal" onClick={(ev) => ev.stopPropagation()}>
+                          <div className="ma-meal-head">
+                            <button
+                              type="button"
+                              className="ma-entry-main"
+                              onClick={act(() => {
+                                // Calculator meals reopen in the calculator with their ingredients; quick entries in the form.
+                                if (items.length) navigate(`/calculator?entry=${e.id}`)
+                                else setEditing({ slot: s.value, entry: e })
+                              })}
+                            >
+                              <span className="ma-entry-text">
+                                <span className="ma-entry-name">
+                                  {e.name || (s.value === 'snack' ? `Snack ${i + 1}` : 'Καταχώρηση')}
+                                  {e.servings > 1 && <span className="da-dim"> · 1/{num(e.servings, 0)} μερίδα</span>}
                                 </span>
+                                <span className="ma-entry-sub">
+                                  Π {num(e.protein, 1)} · Υ {num(e.carbs, 1)} · Λ {num(e.fat, 1)}
+                                </span>
+                              </span>
+                              <span className="ma-entry-kcal">{num(e.kcal, 0)}</span>
+                              {items.length ? <Calculator size={13} className="ma-ico" /> : <Pencil size={13} className="ma-ico" />}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={armed ? 'Επιβεβαίωση διαγραφής' : 'Διαγραφή'}
+                              disabled={deleteMeal.isPending}
+                              className={clsx('ma-del', armed && 'armed')}
+                              onClick={act(() => {
+                                // Two taps: the first arms the button, the second deletes.
+                                if (armed) deleteMeal.mutate(e.id, { onSettled: () => setConfirmDelete(null) })
+                                else setConfirmDelete(e.id)
+                              })}
+                            >
+                              {armed ? 'Διαγραφή;' : <Trash2 size={14} />}
+                            </button>
+                          </div>
+                          {items.length > 0 && (
+                            <ul className="ma-items">
+                              {items.map((it, k) => (
+                                <li key={k}>
+                                  <span className="ma-item-text">
+                                    <span className="ma-item-name">
+                                      {it.food}
+                                      <b>
+                                        {num(it.amount, 1)}
+                                        {it.unit === 'piece' ? ' τεμ' : ' g'}
+                                      </b>
+                                    </span>
+                                    <span className="ma-entry-sub">
+                                      Π {num(it.protein, 1)} · Υ {num(it.carbs, 1)} · Λ {num(it.fat, 1)}
+                                    </span>
+                                  </span>
+                                  <span className="ma-item-kcal">{num(it.kcal, 0)} kcal</span>
+                                </li>
+                              ))}
+                              {e.servings > 1 && (
+                                <li className="ma-entry-sub">Οι ποσότητες είναι για όλη τη συνταγή ({num(e.servings, 0)} μερίδες)</li>
                               )}
-                            </span>
-                            <span className="ma-entry-kcal">{num(e.kcal, 0)}</span>
-                            {items.length ? <Calculator size={13} className="ma-ico" /> : <Pencil size={13} className="ma-ico" />}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={armed ? 'Επιβεβαίωση διαγραφής' : 'Διαγραφή'}
-                            disabled={deleteMeal.isPending}
-                            className={clsx('ma-del', armed && 'armed')}
-                            onClick={act(() => {
-                              // Two taps: the first arms the button, the second deletes.
-                              if (armed) deleteMeal.mutate(e.id, { onSettled: () => setConfirmDelete(null) })
-                              else setConfirmDelete(e.id)
-                            })}
-                          >
-                            {armed ? 'Διαγραφή;' : <Trash2 size={14} />}
-                          </button>
+                            </ul>
+                          )}
                         </li>
                       )
                     })}

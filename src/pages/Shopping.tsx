@@ -23,10 +23,13 @@ export function Shopping() {
   const sorted = [...rows.filter((r) => !r.checked), ...rows.filter((r) => r.checked)]
   const done = rows.filter((r) => r.checked).length
 
-  const submit = () => {
-    const name = text.trim()
-    if (!name) return
-    add.mutate({ name }, { onSuccess: () => setText('') })
+  const inList = new Set(rows.filter((r) => !r.checked && r.food_id).map((r) => r.food_id!))
+
+  /** Adds a food from the database, or exactly what was typed. */
+  const submit = (food?: Food) => {
+    const name = food?.name ?? text.trim()
+    if (!name || add.isPending) return
+    add.mutate({ name, food_id: food?.id }, { onSuccess: () => setText('') })
   }
 
   return (
@@ -40,19 +43,13 @@ export function Shopping() {
       <ErrorNote error={items.error ?? add.error ?? toggle.error ?? del.error ?? clear.error} />
 
       <form
-        className="flex gap-2"
+        className="relative flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Νέο είδος…"
-          enterKeyHint="done"
-          className="ui-search h-11 min-w-0 flex-1 rounded-2xl bg-surface px-4 text-base outline-none focus:ring-2 focus:ring-accent"
-        />
+        <NewItemInput value={text} onChange={setText} inList={inList} onPick={submit} />
         <Button type="submit" disabled={!text.trim() || add.isPending} className="ui-btn-sq shrink-0 px-4">
           <Plus size={18} />
         </Button>
@@ -106,10 +103,113 @@ export function Shopping() {
       <FoodPickerSheet
         open={picking}
         onClose={() => setPicking(false)}
-        inList={new Set(rows.filter((r) => !r.checked && r.food_id).map((r) => r.food_id!))}
+        inList={inList}
         onPick={(f) => add.mutate({ name: f.name, food_id: f.id })}
         busy={add.isPending}
       />
+    </div>
+  )
+}
+
+/**
+ * The "new item" box with matching foods under it: ↑/↓ move, Enter adds the highlighted one, Esc closes
+ * the list. The last choice adds the typed text as it is, for things that are not foods.
+ */
+function NewItemInput(props: {
+  value: string
+  onChange: (v: string) => void
+  inList: Set<string>
+  onPick: (food?: Food) => void
+}) {
+  const foods = useFoods().data ?? []
+  const [open, setOpen] = useState(false)
+  const [hi, setHi] = useState(0)
+  const typed = props.value.trim()
+  const q = norm(typed)
+  // Names starting with what was typed come first.
+  const matches = q
+    ? foods
+        .filter((f) => norm(f.name).includes(q))
+        .sort((a, b) => Number(norm(b.name).startsWith(q)) - Number(norm(a.name).startsWith(q)))
+    : []
+  const available = matches.filter((f) => !props.inList.has(f.id))
+  const already = matches.filter((f) => props.inList.has(f.id))
+  // What the arrows walk through; `undefined` stands for "add as typed".
+  const choices: (Food | undefined)[] = matches.some((f) => norm(f.name) === q) ? available : [...available, undefined]
+  const shown = open && matches.length > 0
+
+  const pick = (food?: Food) => {
+    setHi(0)
+    props.onPick(food)
+  }
+
+  const option = (food: Food | undefined, i: number) => (
+    <li key={food?.id ?? 'typed'} id={`new-item-opt-${i}`} role="option" aria-selected={i === hi}>
+      <button
+        type="button"
+        tabIndex={-1}
+        // Keeps the focus (and the phone keyboard) in the box.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => pick(food)}
+        onMouseMove={() => hi !== i && setHi(i)}
+        className={clsx('ui-opt flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left', i === hi && 'on bg-surface-2')}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{food ? food.name : `Προσθήκη «${typed}»`}</span>
+        <Plus size={16} className="shrink-0 text-muted" />
+        <kbd className="ui-opt-hint">↵</kbd>
+      </button>
+    </li>
+  )
+
+  return (
+    <div className="min-w-0 flex-1">
+      <input
+        value={props.value}
+        onChange={(e) => {
+          props.onChange(e.target.value)
+          setOpen(true)
+          setHi(0)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (!shown) return
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            if (!choices.length) return
+            const next = (hi + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length
+            setHi(next)
+            document.getElementById(`new-item-opt-${next}`)?.scrollIntoView({ block: 'nearest' })
+          } else if (e.key === 'Enter') {
+            e.preventDefault()
+            if (hi < choices.length) pick(choices[hi])
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
+            setOpen(false)
+          }
+        }}
+        role="combobox"
+        aria-expanded={shown}
+        aria-controls="new-item-options"
+        autoComplete="off"
+        placeholder="Νέο είδος…"
+        enterKeyHint="done"
+        className="ui-search h-11 w-full rounded-2xl bg-surface px-4 text-base outline-none focus:ring-2 focus:ring-accent"
+      />
+      {shown && (
+        <div className="anim-fade absolute inset-x-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-3xl border border-line bg-surface p-2 shadow-xl">
+          <ul id="new-item-options" role="listbox" className="ui-opts">
+            {choices.map(option)}
+            {already.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 px-4 py-2 text-sm text-muted">
+                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                <span className="text-xs">ήδη στη λίστα</span>
+                <Check size={16} className="text-good" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
