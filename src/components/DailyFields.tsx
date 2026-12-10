@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useSaveDailyLog } from '../lib/api'
+import { MEASUREMENTS, useLastMeasurements, useSaveDailyLog } from '../lib/api'
 import type { DailyLog } from '../lib/database.types'
-import type { ISODate } from '../lib/dates'
+import { fmtDMY, type ISODate } from '../lib/dates'
+import { num, signed } from '../lib/format'
 import { Button, ErrorNote, Field, NumberInput, PlusMinus, Scale, Sheet, YesNo } from './ui'
 
 type LogKey = Exclude<keyof DailyLog, 'user_id' | 'date' | 'updated_at' | 'notes'>
@@ -84,6 +85,8 @@ export function FieldRows(props: {
   fields: readonly FieldSpec[]
   draft: Draft
   set: (k: LogKey, v: number | boolean | null) => void
+  /** Extra line under a number field's label. */
+  hints?: Partial<Record<LogKey, string>>
 }) {
   return (
     <div>
@@ -106,7 +109,7 @@ export function FieldRows(props: {
             )
           default:
             return (
-              <Field key={f.key} label={f.label} hint={'hint' in f ? f.hint : undefined}>
+              <Field key={f.key} label={f.label} hint={props.hints?.[f.key] ?? ('hint' in f ? f.hint : undefined)}>
                 <NumberInput
                   value={v as number | null}
                   unit={f.unit}
@@ -133,6 +136,19 @@ export function GroupSheet(props: {
   const [draft, set] = useDraft(props.log, fields, !!spec)
   const save = useSaveDailyLog()
 
+  // Measurements: the previous value under each box, and the change as soon as a number is typed.
+  const last = useLastMeasurements(props.date).data
+  const hints: Partial<Record<LogKey, string>> = {}
+  if (props.group === 'metrics') {
+    for (const k of MEASUREMENTS) {
+      const prev = last?.[k]
+      if (!prev) continue
+      const now = draft[k]
+      const change = now == null ? '' : ` · ${signed(now - prev.value, 1)}`
+      hints[k] = `Τελευταία ${num(prev.value)} (${fmtDMY(prev.date)})${change}`
+    }
+  }
+
   return (
     <Sheet
       open={!!spec}
@@ -149,7 +165,7 @@ export function GroupSheet(props: {
       }
     >
       <ErrorNote error={save.error} />
-      <FieldRows fields={fields} draft={draft} set={set} />
+      <FieldRows fields={fields} draft={draft} set={set} hints={hints} />
     </Sheet>
   )
 }

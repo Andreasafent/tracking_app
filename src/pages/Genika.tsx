@@ -8,7 +8,8 @@ import { ReminderBanners } from '../components/ReminderBanners'
 import { WorkoutSheet } from '../components/WorkoutSheet'
 import { DayPick } from '../components/DayPick'
 import { ErrorNote } from '../components/ui'
-import { useActivities, useAppSettings, useDailyLog, usePeriods, useSummaries, useTrainingPlans, useWorkouts } from '../lib/api'
+import type { LastMeasurements, Measurement } from '../lib/api'
+import { useActivities, useAppSettings, useDailyLog, useLastMeasurements, usePeriods, useSummaries, useTrainingPlans, useWorkouts } from '../lib/api'
 import { DEFAULT_COUNTDOWN, addDays, dayOfYear, diffDays, fmtDMY, fmtDay, today } from '../lib/dates'
 import { num, signed } from '../lib/format'
 import { KCAL_PER_KG } from '../lib/stats'
@@ -67,6 +68,52 @@ function Flag(props: { on: boolean | null | undefined; label: string; bad?: bool
 }
 
 /** The home page: the day's calories left, weight, sleep, nutrition, training, mental state and measurements. */
+const MEASUREMENT_NAMES: [Measurement, string][] = [
+  ['waist', 'Μέση'],
+  ['chest', 'Στήθος'],
+  ['hips', 'Γοφοί'],
+  ['thigh', 'Μηρός'],
+  ['calf', 'Γάμπα'],
+  ['glutes', 'Γλουτοί'],
+  ['arm', 'Βραχίονας'],
+]
+
+/** The day's body measurements beside the previous ones. */
+function Measurements(props: { log: Partial<Record<Measurement, number | null>> | null | undefined; last: LastMeasurements | undefined }) {
+  const dates = new Set(Object.values(props.last ?? {}).map((l) => l.date))
+  const [only] = dates
+  return (
+    <>
+      <table className="da-compare">
+        <thead>
+          <tr>
+            <th />
+            <th scope="col">τώρα</th>
+            <th scope="col">πριν</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MEASUREMENT_NAMES.map(([key, name]) => {
+            const prev = props.last?.[key]
+            return (
+              <tr key={key}>
+                <th scope="row">{name}</th>
+                <td>{num(props.log?.[key])}</td>
+                <td title={prev && fmtDMY(prev.date)}>{num(prev?.value)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {dates.size > 0 && (
+        <div className="da-compare-note">
+          {dates.size === 1 ? `πριν: ${fmtDMY(only)}` : 'πριν: η τελευταία τιμή του καθενός'}
+        </div>
+      )}
+    </>
+  )
+}
+
 export function Genika() {
   const d = useDayData()
   const date = d.date
@@ -84,6 +131,7 @@ export function Genika() {
 
   const summaries = useSummaries(addDays(date, -13), date)
   const log = useDailyLog(date).data
+  const lastMeasurements = useLastMeasurements(date).data
   const settings = useAppSettings()
   const workouts = useWorkouts(date).data ?? []
   const activities = useActivities().data ?? []
@@ -398,17 +446,7 @@ export function Genika() {
 
           <Card onClick={() => setGroup('metrics')}>
             <h3>Μετρήσεις</h3>
-            <Rows
-              items={[
-                ['Μέση', num(log?.waist)],
-                ['Στήθος', num(log?.chest)],
-                ['Γοφοί', num(log?.hips)],
-                ['Μηρός', num(log?.thigh)],
-                ['Γάμπα', num(log?.calf)],
-                ['Γλουτοί', num(log?.glutes)],
-                ['Βραχίονας', num(log?.arm)],
-              ]}
-            />
+            <Measurements log={log} last={lastMeasurements} />
           </Card>
         </div>
       </div>

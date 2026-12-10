@@ -306,3 +306,13 @@
 
 /* The smallest phones: the four meal tabs shrink to fit */
 @media (max-width: 359px) { .ca-slot .ui-seg-b { min-width: 0; padding: 0 4px; font-size: 12px; } }
+
+/* Measurements on ΓΕΝΙΚΑ: today's value next to the previous one */
+.da-compare { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.da-compare th, .da-compare td { padding: 7px 0; text-align: right; white-space: nowrap; }
+.da-compare thead th { padding-top: 0; font-size: 11px; font-weight: 600; color: var(--muted); }
+.da-compare th[scope='row'] { text-align: left; font-weight: 400; color: var(--muted); }
+.da-compare tbody tr + tr { border-top: 1px dotted #c3c6bc; }
+.da-compare td { padding-left: 6px; font-weight: 600; }
+.da-compare td:last-child { font-weight: 400; color: var(--muted); }
+.da-compare-note { margin-top: 8px; font-size: 11px; color: var(--muted); }

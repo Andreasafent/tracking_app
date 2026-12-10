@@ -233,6 +233,34 @@ export function useSaveAppSettings() {
   )
 }
 
+export const MEASUREMENTS = ['waist', 'chest', 'hips', 'thigh', 'calf', 'glutes', 'arm'] as const
+export type Measurement = (typeof MEASUREMENTS)[number]
+export type LastMeasurements = Partial<Record<Measurement, { value: number; date: ISODate }>>
+
+/** For each body measurement, the latest value recorded before `date` (they need not be from the same day). */
+export function useLastMeasurements(date: ISODate) {
+  return useQuery({
+    queryKey: ['daily_log', 'measurements', date],
+    queryFn: async () => {
+      const rows = must(
+        await supabase
+          .from('daily_log')
+          .select('*')
+          .lt('date', date)
+          .or(MEASUREMENTS.map((k) => `${k}.not.is.null`).join(','))
+          .order('date', { ascending: false })
+          .limit(100),
+      )
+      const out: LastMeasurements = {}
+      for (const k of MEASUREMENTS) {
+        const row = rows?.find((r) => r[k] != null)
+        if (row) out[k] = { value: row[k]!, date: row.date }
+      }
+      return out
+    },
+  })
+}
+
 export function useSaveDailyLog() {
   return useWrite(
     async (v: Partial<DailyLog> & { date: ISODate }) =>
