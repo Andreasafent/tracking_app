@@ -20,7 +20,7 @@ export function PantryAlerts() {
   const shown = all ? low : low.slice(0, 3)
 
   return (
-    <section className="mb-2.5 rounded-3xl bg-surface p-3">
+    <section className="rounded-3xl bg-surface p-3">
       <button type="button" onClick={() => navigate('/pantry')} className="flex w-full items-center gap-2 px-1 pb-1 text-left">
         <Package size={18} className="shrink-0 text-warn" />
         <span className="flex-1 text-sm font-semibold">Τελειώνουν στην αποθήκη</span>

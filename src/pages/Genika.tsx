@@ -222,7 +222,6 @@ export function Genika() {
 
       <ErrorNote error={summaries.error} />
       <ReminderBanners />
-      <PantryAlerts />
 
       <div key={date} className={anim}>
         <div className="da-grid">
@@ -313,6 +312,10 @@ export function Genika() {
               ]}
             />
           </Card>
+
+          <div className="da-due da-full">
+            <PantryAlerts />
+          </div>
 
           <div className="da-due da-full">
             <DuePayments />
