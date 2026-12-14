@@ -59,7 +59,27 @@ type FoodRow = {
   omega3: number | null
   per_amount: number
   protein: number
+  stock_min: number | null
+  stock_pieces: boolean
   unit: string
+  user_id: string
+}
+
+type StockMoveRow = {
+  amount: number
+  at: string
+  food_id: string
+  id: string
+  kind: 'count' | 'add' | 'use'
+  unit: 'g' | 'piece'
+  user_id: string
+}
+
+type CookedCountRow = {
+  at: string
+  batch_key: string
+  id: string
+  portions: number
   user_id: string
 }
 
@@ -304,6 +324,10 @@ type AppSettingsRow = {
   green_over: number
   yellow_under: number
   yellow_over: number
+  breakfast_time: string
+  lunch_time: string
+  dinner_time: string
+  snack_time: string
 }
 
 type Table<Row, Req extends keyof Row, Rel = []> = {
@@ -374,6 +398,8 @@ export type Database = {
     Tables: {
       activities: Table<ActivityRow, 'name'>
       app_settings: Table<AppSettingsRow, never>
+      cooked_counts: Table<CookedCountRow, 'batch_key' | 'portions'>
+      stock_moves: Table<StockMoveRow, 'food_id' | 'kind' | 'amount' | 'unit'>
       body_photos: Table<BodyPhotoRow, 'taken_on' | 'path' | 'thumb_path'>
       daily_log: Table<DailyLogRow, 'date'>
       distance_efforts: Table<DistanceEffortRow, 'distance_id' | 'date'>
@@ -422,6 +448,8 @@ export type Database = {
 export type DailyLog = DailyLogRow
 export type Activity = ActivityRow
 export type Food = FoodRow
+export type StockMove = StockMoveRow
+export type CookedCount = CookedCountRow
 export type MealEntry = MealEntryRow
 export type Period = PeriodRow
 export type RunPlanWeek = RunPlanWeekRow

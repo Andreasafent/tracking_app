@@ -14,6 +14,7 @@ import {
   House,
   Menu,
   NotebookPen,
+  Package,
   Waypoints,
   Settings,
   ShoppingBag,
@@ -61,6 +62,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
     items: [
       { to: '/meals', label: 'ΓΕΥΜΑΤΑ', icon: BookOpen },
       { to: '/foods', label: 'ΤΡΟΦΙΜΑ', icon: Apple },
+      { to: '/pantry', label: 'ΑΠΟΘΗΚΗ', icon: Package },
       { to: '/shopping', label: 'ΛΙΣΤΑ ΑΓΟΡΩΝ', icon: ShoppingCart },
     ],
   },

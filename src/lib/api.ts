@@ -66,6 +66,32 @@ export function useMealEntry(id: string | null) {
   })
 }
 
+/** Every meal from a day on, including the ones written ahead. */
+export function useMealsSince(from: ISODate | null) {
+  return useQuery({
+    queryKey: ['meals', 'since', from],
+    enabled: !!from,
+    queryFn: () =>
+      readAll(async (a, b) =>
+        must(await supabase.from('meal_entries').select('*').gte('date', from!).order('date').order('created_at').range(a, b)),
+      ),
+  })
+}
+
+export function useStockMoves() {
+  return useQuery({
+    queryKey: ['stock_moves'],
+    queryFn: () => readAll(async (a, b) => must(await supabase.from('stock_moves').select('*').order('at').range(a, b))),
+  })
+}
+
+export function useCookedCounts() {
+  return useQuery({
+    queryKey: ['cooked_counts'],
+    queryFn: () => readAll(async (a, b) => must(await supabase.from('cooked_counts').select('*').order('at').range(a, b))),
+  })
+}
+
 export function useWorkouts(date: ISODate) {
   return useQuery({
     queryKey: ['workouts', date],
@@ -476,6 +502,8 @@ type CrudTable =
   | 'reminders'
   | 'shoes'
   | 'planned_payments'
+  | 'stock_moves'
+  | 'cooked_counts'
 const crudKey: Record<CrudTable, string> = {
   foods: 'foods',
   expense_categories: 'expense_categories',
@@ -497,6 +525,8 @@ const crudKey: Record<CrudTable, string> = {
   reminders: 'reminders',
   shoes: 'shoes',
   planned_payments: 'planned_payments',
+  stock_moves: 'stock_moves',
+  cooked_counts: 'cooked_counts',
 }
 
 export function useSaveRow<T extends CrudTable>(table: T) {

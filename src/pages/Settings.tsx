@@ -1,5 +1,6 @@
 import { Archive, ArchiveRestore, LogOut, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { MealTimeSettings } from '../components/MealTimeSettings'
 import { PageHeader } from '../components/PageHeader'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { Button, DateInput, ErrorNote, Field, NumberInput, Select, Sheet, TextInput, Widget } from '../components/ui'
@@ -78,6 +79,8 @@ export function SettingsPage() {
       </Widget>
 
       <ReminderSettings />
+
+      <MealTimeSettings />
 
       <CountdownSettings />
 

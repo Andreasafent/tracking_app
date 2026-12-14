@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { Apple, Check, Plus, Search, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { BoughtSheet } from '../components/BoughtSheet'
 import { PageHeader } from '../components/PageHeader'
 import { Button, ErrorNote, Sheet, Widget } from '../components/ui'
 import { useClearChecked, useDeleteRow, useFoods, useSaveRow, useShoppingItems, useToggleShopping } from '../lib/api'
@@ -17,6 +18,8 @@ export function Shopping() {
   const clear = useClearChecked()
   const [text, setText] = useState('')
   const [picking, setPicking] = useState(false)
+  const foods = useFoods().data ?? []
+  const [bought, setBought] = useState<Food | null>(null)
 
   const rows = items.data ?? []
   // Ticked items sink to the bottom, otherwise the order they were added in.
@@ -66,7 +69,12 @@ export function Shopping() {
                 <button
                   type="button"
                   aria-pressed={r.checked}
-                  onClick={() => toggle.mutate({ id: r.id, checked: !r.checked })}
+                  onClick={() => {
+                    toggle.mutate({ id: r.id, checked: !r.checked })
+                    // A food just bought: offer to put it in the ΑΠΟΘΗΚΗ.
+                    const food = !r.checked && foods.find((f) => f.id === r.food_id)
+                    if (food) setBought(food)
+                  }}
                   className="ui-row -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-surface-2"
                 >
                   <span
@@ -99,6 +107,8 @@ export function Shopping() {
           )}
         </Widget>
       )}
+
+      {bought && <BoughtSheet key={bought.id} food={bought} onClose={() => setBought(null)} />}
 
       <FoodPickerSheet
         open={picking}

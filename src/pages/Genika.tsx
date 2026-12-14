@@ -4,6 +4,7 @@ import { Activity, ArrowUpRight, Calculator, ChevronLeft, ChevronRight, Plus, Sc
 import { useState, type ReactNode } from 'react'
 import { GroupSheet, type GroupKey } from '../components/DailyFields'
 import { DuePayments } from '../components/DuePayments'
+import { PantryAlerts } from '../components/PantryAlerts'
 import { ReminderBanners } from '../components/ReminderBanners'
 import { WorkoutSheet } from '../components/WorkoutSheet'
 import { DayPick } from '../components/DayPick'
@@ -221,6 +222,7 @@ export function Genika() {
 
       <ErrorNote error={summaries.error} />
       <ReminderBanners />
+      <PantryAlerts />
 
       <div key={date} className={anim}>
         <div className="da-grid">

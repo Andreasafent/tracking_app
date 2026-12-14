@@ -16,6 +16,7 @@ import { Macros } from './pages/Macros'
 import { Meals } from './pages/Meals'
 import { Monthly } from './pages/Monthly'
 import { Pacer } from './pages/Pacer'
+import { Pantry } from './pages/Pantry'
 import { Photos } from './pages/Photos'
 import { Plan } from './pages/Plan'
 import { Products } from './pages/Products'
@@ -63,6 +64,7 @@ export function AppRoutes() {
         <Route path="meals" element={<Meals />} />
         <Route path="foods" element={<Foods />} />
         <Route path="shopping" element={<Shopping />} />
+        <Route path="pantry" element={<Pantry />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="expense-analysis" element={<ExpenseAnalysis />} />
         <Route path="products" element={<Products />} />
