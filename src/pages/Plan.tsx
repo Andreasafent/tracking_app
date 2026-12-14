@@ -100,7 +100,8 @@ export function Plan() {
           </p>
         </section>
 
-        {list.map((p) => {
+        {/* Newest first; `list` itself stays oldest first. */}
+        {[...list].reverse().map((p) => {
           const status = p.end_date < t ? 'done' : p.start_date > t ? 'future' : 'current'
           const pr = inRange(rows, { from: p.start_date, to: p.end_date < t ? p.end_date : t })
           const total = diffDays(p.end_date, p.start_date) + 1

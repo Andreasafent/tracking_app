@@ -178,6 +178,24 @@ type WorkoutRow = {
   id: string
   notes: string | null
   rpe: number | null
+  shoe_id: string | null
+  user_id: string
+}
+
+type ShoeRow = {
+  created_at: string
+  id: string
+  limit_km: number | null
+  name: string
+  retired: boolean
+  start_km: number
+  user_id: string
+}
+
+type JournalEntryRow = {
+  body: string
+  date: string
+  updated_at: string
   user_id: string
 }
 
@@ -355,6 +373,7 @@ export type Database = {
       expense_products: Table<ExpenseProductRow, 'name'>
       expenses: Table<ExpenseRow, 'date' | 'amount'>
       foods: Table<FoodRow, 'name' | 'kcal'>
+      journal_entries: Table<JournalEntryRow, 'date' | 'body'>
       meal_entries: Table<MealEntryRow, 'date' | 'slot'>
       pb_distances: Table<PbDistanceRow, 'name' | 'meters'>
       pacer_plans: Table<PacerPlanRow, 'name' | 'scenarios'>
@@ -362,6 +381,7 @@ export type Database = {
       periods: Table<PeriodRow, 'start_date' | 'end_date' | 'target_intake' | 'burn_estimate'>
       reminders: Table<ReminderRow, 'name' | 'start_date'>
       run_plan_weeks: Table<RunPlanWeekRow, 'week_no' | 'start_date' | 'end_date'>
+      shoes: Table<ShoeRow, 'name'>
       shopping_items: Table<ShoppingItemRow, 'name'>
       saved_meals: Table<SavedMealRow, 'name'>
       training_plans: Table<TrainingPlanRow, 'start_date' | 'end_date'>
@@ -408,6 +428,8 @@ export type ShoppingItem = ShoppingItemRow
 export type PacerPlan = PacerPlanRow
 export type PacerRun = PacerRunRow
 export type Workout = WorkoutRow
+export type Shoe = ShoeRow
+export type JournalEntry = JournalEntryRow
 export type BodyPhoto = BodyPhotoRow
 export type Reminder = ReminderRow
 export type DailySummary = DailySummaryRow

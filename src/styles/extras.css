@@ -1,0 +1,48 @@
+/* ΠΑΠΟΥΤΣΙΑ, ΗΜΕΡΟΛΟΓΙΟ and ΣΥΣΧΕΤΙΣΕΙΣ */
+
+/* Shoes */
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sh-edit { border: 0; border-radius: 999px; padding: 8px 14px; background: #ecece7; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sh-total { font-size: 56px; margin: 6px 0 12px; }
+.sh-total small { font-size: 22px; margin-left: 4px; color: var(--muted); }
+.sh-left { margin-top: 8px; }
+.sh-retired { opacity: .65; }
+.sh-runs { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sh-runs li { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px dotted #c3c6bc; }
+
+/* Journal: a month grid; wide screens show the text inside the squares */
+.jr-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.jr-dayname { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+.jr-cell { height: 46px; min-width: 0; overflow: hidden; border: 0; padding: 0; border-radius: 12px; background: #ecece7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; }
+.jr-cell b { font-family: 'Outfit', 'Manrope', sans-serif; font-size: 17px; font-weight: 400; line-height: 1; }
+.jr-cell.now { outline: 2px solid var(--ink); outline-offset: 1px; }
+.jr-cell.has { background: #e2e8df; }
+.jr-cell .jr-preview { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--green); font-size: 0; }
+.jr-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.jr-list button { display: block; width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; }
+.jr-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.jr-list .jr-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.jr-text { width: 100%; min-height: 220px; resize: vertical; border: 0; border-radius: 16px; padding: 14px; background: #ecece7; font: inherit; font-size: 16px; line-height: 1.5; outline: none; }
+.jr-text:focus { box-shadow: 0 0 0 2px var(--accent); }
+.jr-discard { margin-bottom: 8px; border: 0; background: none; padding: 0; font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+@media (min-width: 900px) {
+  .jr-cell { height: 118px; padding: 8px; align-items: stretch; justify-content: flex-start; text-align: left; }
+  .jr-cell .jr-preview { width: auto; height: auto; border-radius: 0; background: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; font-size: 11.5px; line-height: 1.35; }
+  .jr-list { display: none; }
+}
+
+/* Correlations */
+.la .in-pick .ui-select { width: 170px; }
+.in-span { max-width: 320px; margin: 0 0 10px; }
+.in-lag { margin: 12px 0; }
+.in-verdict { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.in-heading { margin: 8px 4px 0; font-size: 16px; font-weight: 600; }
+.in-effects { margin: 10px 0 0; padding: 0; list-style: none; }
+.in-effects li { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px dotted #c3c6bc; font-size: 14px; font-variant-numeric: tabular-nums; }
+.in-name small { display: block; font-size: 11px; color: var(--muted); }
+.in-values { white-space: nowrap; color: var(--muted); }
+.in-values b { color: var(--ink); font-size: 17px; }
+.in-diff { text-align: right; font-weight: 700; }
+.in-diff.good { color: #2e8b5e; }
+.in-diff.bad { color: #c9544a; }

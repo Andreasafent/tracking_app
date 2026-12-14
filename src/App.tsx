@@ -9,6 +9,8 @@ import { ExpenseAnalysis } from './pages/ExpenseAnalysis'
 import { Expenses } from './pages/Expenses'
 import { Foods } from './pages/Foods'
 import { Genika } from './pages/Genika'
+import { Insights } from './pages/Insights'
+import { Journal } from './pages/Journal'
 import { Login } from './pages/Login'
 import { Macros } from './pages/Macros'
 import { Meals } from './pages/Meals'
@@ -20,6 +22,7 @@ import { Products } from './pages/Products'
 import { Progress } from './pages/Progress'
 import { Running } from './pages/Running'
 import { SettingsPage } from './pages/Settings'
+import { Shoes } from './pages/Shoes'
 import { Shopping } from './pages/Shopping'
 import { Streak } from './pages/Streak'
 import { Training } from './pages/Training'
@@ -64,6 +67,9 @@ export function AppRoutes() {
         <Route path="expense-analysis" element={<ExpenseAnalysis />} />
         <Route path="products" element={<Products />} />
         <Route path="streak" element={<Streak />} />
+        <Route path="shoes" element={<Shoes />} />
+        <Route path="journal" element={<Journal />} />
+        <Route path="insights" element={<Insights />} />
         <Route path="weekly" element={<Weekly />} />
         <Route path="monthly" element={<Monthly />} />
         <Route path="photos" element={<Photos />} />

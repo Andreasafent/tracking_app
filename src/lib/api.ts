@@ -9,6 +9,16 @@ type Update<T extends keyof Tables> = Tables[T]['Update']
 
 // ─── Queries
 
+/** One request returns at most 1000 rows, so long histories are read in pages. */
+async function readAll<T>(page: (from: number, to: number) => Promise<T[] | null>): Promise<T[]> {
+  const all: T[] = []
+  for (let from = 0; ; from += 1000) {
+    const rows = (await page(from, from + 999)) ?? []
+    all.push(...rows)
+    if (rows.length < 1000) return all
+  }
+}
+
 /** All daily summaries in a date range (inclusive). Stats pages pull the whole year. */
 export function useSummaries(from: ISODate, to: ISODate) {
   return useQuery({
@@ -61,6 +71,39 @@ export function useWorkouts(date: ISODate) {
     queryKey: ['workouts', date],
     queryFn: async () =>
       must(await supabase.from('workouts').select('*').eq('date', date).order('created_at')),
+  })
+}
+
+/** Every daily summary there is, oldest first (the correlations compare the whole history). */
+export function useSummaryHistory() {
+  return useQuery({
+    queryKey: ['summary', 'all'],
+    queryFn: () => readAll(async (from, to) => must(await supabase.from('daily_summary').select('*').order('date').range(from, to))),
+  })
+}
+
+export function useShoes() {
+  return useQuery({
+    queryKey: ['shoes'],
+    queryFn: async () => must(await supabase.from('shoes').select('*').order('retired').order('created_at')),
+  })
+}
+
+/** Every workout done with a shoe, newest first. */
+export function useShoeRuns() {
+  return useQuery({
+    queryKey: ['workouts', 'shoes'],
+    queryFn: () =>
+      readAll(async (from, to) =>
+        must(await supabase.from('workouts').select('*').not('shoe_id', 'is', null).order('date', { ascending: false }).range(from, to)),
+      ),
+  })
+}
+
+export function useJournal(from: ISODate, to: ISODate) {
+  return useQuery({
+    queryKey: ['journal', from, to],
+    queryFn: async () => must(await supabase.from('journal_entries').select('*').gte('date', from).lte('date', to).order('date')),
   })
 }
 
@@ -388,6 +431,21 @@ export function useClearChecked() {
   return useWrite(async () => must(await supabase.from('shopping_items').delete().eq('checked', true)), ['shopping_items'])
 }
 
+/** One entry per day; saving an empty text removes the day's entry. */
+export function useSaveJournal() {
+  return useWrite(
+    async ({ date, body }: { date: ISODate; body: string }) =>
+      body.trim()
+        ? must(
+            await supabase
+              .from('journal_entries')
+              .upsert({ date, body: body.trimEnd(), updated_at: new Date().toISOString() }, { onConflict: 'user_id,date' }),
+          )
+        : must(await supabase.from('journal_entries').delete().eq('date', date)),
+    ['journal'],
+  )
+}
+
 /** Generic save/delete for the simple CRUD tables. */
 type CrudTable =
   | 'foods'
@@ -408,6 +466,7 @@ type CrudTable =
   | 'distance_efforts'
   | 'body_photos'
   | 'reminders'
+  | 'shoes'
 const crudKey: Record<CrudTable, string> = {
   foods: 'foods',
   expense_categories: 'expense_categories',
@@ -427,6 +486,7 @@ const crudKey: Record<CrudTable, string> = {
   activities: 'activities',
   body_photos: 'body_photos',
   reminders: 'reminders',
+  shoes: 'shoes',
 }
 
 export function useSaveRow<T extends CrudTable>(table: T) {

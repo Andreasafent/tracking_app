@@ -13,6 +13,8 @@ import {
   Footprints,
   House,
   Menu,
+  NotebookPen,
+  Waypoints,
   Settings,
   ShoppingBag,
   ShoppingCart,
@@ -40,6 +42,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
       { to: '/', label: 'ΓΕΝΙΚΑ', icon: House },
       { to: '/macros', label: 'MACROS', icon: UtensilsCrossed },
       { to: '/calculator', label: 'CALCULATOR', icon: Calculator },
+      { to: '/journal', label: 'ΗΜΕΡΟΛΟΓΙΟ', icon: NotebookPen },
     ],
   },
   {
@@ -50,6 +53,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
       { to: '/running', label: 'MARATHON BLOCK', icon: Footprints, hidden: true },
       { to: '/pacer', label: 'PACER', icon: Timer, hidden: true },
       { to: '/progress', label: 'PROGRESS / PBs', icon: Trophy },
+      { to: '/shoes', label: 'ΠΑΠΟΥΤΣΙΑ', icon: Footprints },
     ],
   },
   {
@@ -72,6 +76,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
     title: 'Στατιστικά',
     items: [
       { to: '/streak', label: 'STREAK', icon: Flame },
+      { to: '/insights', label: 'ΣΥΣΧΕΤΙΣΕΙΣ', icon: Waypoints },
       { to: '/weekly', label: 'WEEKLY STATS', icon: BarChart3 },
       { to: '/monthly', label: 'MONTHLY STATS', icon: CalendarDays },
       { to: '/photos', label: 'ΦΩΤΟ ΠΡΟΟΔΟΥ', icon: Camera },

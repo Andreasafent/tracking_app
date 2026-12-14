@@ -47,8 +47,9 @@ function Card(props: { className?: string; onClick?: () => void; children: React
 function Rows(props: { items: [string, ReactNode][] }) {
   return (
     <dl className="da-rows">
-      {props.items.map(([k, v]) => (
-        <div key={k}>
+      {props.items.map(([k, v], i) => (
+        // Two sessions of one activity share a name.
+        <div key={i}>
           <dt>{k}</dt>
           <dd>{v}</dd>
         </div>
