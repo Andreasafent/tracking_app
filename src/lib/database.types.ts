@@ -234,6 +234,16 @@ type ExpenseRow = {
   user_id: string
 }
 
+type PlannedPaymentRow = {
+  amount: number | null
+  category_id: string | null
+  created_at: string
+  due_date: string
+  id: string
+  name: string
+  user_id: string
+}
+
 type ShoppingItemRow = {
   checked: boolean
   created_at: string
@@ -379,6 +389,7 @@ export type Database = {
       pacer_plans: Table<PacerPlanRow, 'name' | 'scenarios'>
       pacer_runs: Table<PacerRunRow, 'laps'>
       periods: Table<PeriodRow, 'start_date' | 'end_date' | 'target_intake' | 'burn_estimate'>
+      planned_payments: Table<PlannedPaymentRow, 'name' | 'due_date'>
       reminders: Table<ReminderRow, 'name' | 'start_date'>
       run_plan_weeks: Table<RunPlanWeekRow, 'week_no' | 'start_date' | 'end_date'>
       shoes: Table<ShoeRow, 'name'>
@@ -424,6 +435,7 @@ export type ExpenseCategory = ExpenseCategoryRow
 export type ExpenseProduct = ExpenseProductRow
 export type Expense = ExpenseRow
 export type { Recurrence }
+export type PlannedPayment = PlannedPaymentRow
 export type ShoppingItem = ShoppingItemRow
 export type PacerPlan = PacerPlanRow
 export type PacerRun = PacerRunRow

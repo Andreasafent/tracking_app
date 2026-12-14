@@ -2,14 +2,21 @@ import { useNavigate } from 'react-router'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDeleteRow, useExpenseCategories, useExpenseProducts, useSaveRow } from '../lib/api'
-import type { Expense, ExpenseProduct } from '../lib/database.types'
+import type { Expense, ExpenseProduct, PlannedPayment } from '../lib/database.types'
 import { type ISODate } from '../lib/dates'
 import { eur, nextDueAfter } from '../lib/expenses'
 import { num } from '../lib/format'
 import { Button, DateInput, ErrorNote, Field, NumberInput, Segmented, Select, Sheet, TextInput } from './ui'
 
-/** What the sheet opens for: a new/edited expense, optionally of a product; `due` also moves the product's next payment date. */
-export type ExpenseTarget = { expense?: Expense; product?: ExpenseProduct; kind?: 'product' | 'free'; due?: boolean }
+/** What the sheet opens for: a new/edited expense, optionally of a product; `due` also moves the product's next payment date.
+ *  `planned` pays a scheduled one-off payment: saving creates the expense and removes the plan. */
+export type ExpenseTarget = {
+  expense?: Expense
+  product?: ExpenseProduct
+  kind?: 'product' | 'free'
+  due?: boolean
+  planned?: PlannedPayment
+}
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -19,6 +26,7 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
   const save = useSaveRow('expenses')
   const saveProduct = useSaveRow('expense_products')
   const del = useDeleteRow('expenses')
+  const delPlanned = useDeleteRow('planned_payments')
   const navigate = useNavigate()
 
   const [kind, setKind] = useState<'product' | 'free'>('product')
@@ -46,6 +54,14 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
       setCatId(e.category_id ?? '')
       setQty(e.quantity)
       setAmount(e.amount)
+    } else if (t.planned) {
+      setKind('free')
+      setDate(props.date)
+      setProduct(null)
+      setTitle(t.planned.name)
+      setCatId(t.planned.category_id ?? '')
+      setQty(null)
+      setAmount(t.planned.amount)
     } else {
       const p = t.product ?? null
       setKind(t.kind ?? 'product')
@@ -73,7 +89,7 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
   const valid = amount != null && !picking
   const list = products.filter((p) => norm(p.name).includes(norm(q)))
 
-  const busy = save.isPending || saveProduct.isPending
+  const busy = save.isPending || saveProduct.isPending || delPlanned.isPending
   const onSave = () => {
     if (!valid || busy) return
     const isProduct = kind === 'product' && product
@@ -89,7 +105,8 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
       },
       {
         onSuccess: () => {
-          if (t?.due && product?.recurrence && product.next_due) {
+          if (t?.planned) delPlanned.mutate(t.planned.id, { onSuccess: props.onClose })
+          else if (t?.due && product?.recurrence && product.next_due) {
             saveProduct.mutate(
               { id: product.id, name: product.name, next_due: nextDueAfter(product.next_due, product.recurrence) },
               { onSuccess: props.onClose },
@@ -105,7 +122,7 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
     <Sheet
       open={!!t}
       onClose={props.onClose}
-      title={editing ? 'Επεξεργασία εξόδου' : t?.due ? `Πληρωμή · ${product?.name ?? ''}` : 'Νέο έξοδο'}
+      title={editing ? 'Επεξεργασία εξόδου' : t?.planned ? `Πληρωμή · ${t.planned.name}` : t?.due ? `Πληρωμή · ${product?.name ?? ''}` : 'Νέο έξοδο'}
       footer={
         picking ? undefined : (
           <div className="flex gap-2">
@@ -121,8 +138,8 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
         )
       }
     >
-      <ErrorNote error={save.error ?? saveProduct.error ?? del.error} />
-      {!t?.due && (
+      <ErrorNote error={save.error ?? saveProduct.error ?? del.error ?? delPlanned.error} />
+      {!t?.due && !t?.planned && (
         <Segmented
           value={kind}
           onChange={setKind}

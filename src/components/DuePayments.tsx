@@ -1,13 +1,17 @@
 import { Check, SkipForward } from 'lucide-react'
 import { useState } from 'react'
-import { useExpenseProducts, useSaveRow } from '../lib/api'
+import { useExpenseProducts, usePlannedPayments, useSaveRow } from '../lib/api'
 import { addDays, diffDays, fmtDMY, today } from '../lib/dates'
 import { eur, nextDueAfter, recurrenceLabel } from '../lib/expenses'
 import '../styles/due-payments.css'
 import { ExpenseSheet, type ExpenseTarget } from './ExpenseSheet'
 import { ErrorNote } from './ui'
 
-/** Repeating products whose payment is overdue or due within a week. Renders nothing when none are. */
+/** Days before its date that a one-off planned payment starts showing. */
+const PLANNED_LEAD = 2
+
+/** Repeating products overdue or due within a week, and planned one-off payments overdue or due within
+ *  PLANNED_LEAD days. Renders nothing when there are none. */
 export function DuePayments() {
   const products = useExpenseProducts().data ?? []
   const save = useSaveRow('expense_products')
@@ -15,9 +19,32 @@ export function DuePayments() {
   const [all, setAll] = useState(false)
 
   const horizon = addDays(today(), 7)
-  const due = products
-    .filter((p) => p.active && p.recurrence && p.next_due && p.next_due <= horizon)
-    .sort((a, b) => a.next_due!.localeCompare(b.next_due!))
+  const planned = usePlannedPayments().data ?? []
+  const plannedHorizon = addDays(today(), PLANNED_LEAD)
+  const due = [
+    ...products
+      .filter((p) => p.active && p.recurrence && p.next_due && p.next_due <= horizon)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        amount: p.unit_price,
+        date: p.next_due!,
+        kind: recurrenceLabel(p.recurrence).toLowerCase(),
+        pay: { product: p, kind: 'product', due: true } as ExpenseTarget,
+        skip: () => save.mutate({ id: p.id, name: p.name, next_due: nextDueAfter(p.next_due!, p.recurrence!) }),
+      })),
+    ...planned
+      .filter((p) => p.due_date <= plannedHorizon)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        amount: p.amount,
+        date: p.due_date,
+        kind: 'προγραμματισμένη',
+        pay: { planned: p } as ExpenseTarget,
+        skip: null,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
   if (!due.length) return null
   // Three at a time, so a long list doesn't push the day's numbers off the screen.
   const shown = all ? due : due.slice(0, 3)
@@ -31,12 +58,12 @@ export function DuePayments() {
       <ErrorNote error={save.error} />
       <ul>
         {shown.map((p) => {
-          const days = diffDays(p.next_due!, today())
+          const days = diffDays(p.date, today())
           return (
             <li key={p.id} className="due-tile">
               <div className="due-top">
                 <span className="due-name">{p.name}</span>
-                {p.unit_price != null && <span className="due-amount">{eur(p.unit_price)}</span>}
+                {p.amount != null && <span className="due-amount">{eur(p.amount)}</span>}
               </div>
               <div className="due-bottom">
                 <span className="due-meta">
@@ -44,20 +71,22 @@ export function DuePayments() {
                     {days < 0 ? `καθυστέρηση ${-days} ημ.` : days === 0 ? 'σήμερα' : `σε ${days} ημ.`}
                   </b>
                   {' · '}
-                  {fmtDMY(p.next_due!)} · {recurrenceLabel(p.recurrence).toLowerCase()}
+                  {fmtDMY(p.date)} · {p.kind}
                 </span>
                 <span className="due-actions">
-                  <button
-                    type="button"
-                    aria-label="Παράλειψη"
-                    title="Παράλειψη (χωρίς καταχώρηση εξόδου)"
-                    className="due-skip"
-                    disabled={save.isPending}
-                    onClick={() => save.mutate({ id: p.id, name: p.name, next_due: nextDueAfter(p.next_due!, p.recurrence!) })}
-                  >
-                    <SkipForward size={16} />
-                  </button>
-                  <button type="button" className="due-pay" onClick={() => setTarget({ product: p, kind: 'product', due: true })}>
+                  {p.skip && (
+                    <button
+                      type="button"
+                      aria-label="Παράλειψη"
+                      title="Παράλειψη (χωρίς καταχώρηση εξόδου)"
+                      className="due-skip"
+                      disabled={save.isPending}
+                      onClick={p.skip}
+                    >
+                      <SkipForward size={16} />
+                    </button>
+                  )}
+                  <button type="button" className="due-pay" onClick={() => setTarget(p.pay)}>
                     <Check size={16} /> Πληρώθηκε
                   </button>
                 </span>

@@ -1,12 +1,13 @@
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, ChevronLeft, ChevronRight, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { DayPick } from '../components/DayPick'
 import { useEffect, useState } from 'react'
 import { DuePayments } from '../components/DuePayments'
 import { ExpenseSheet, type ExpenseTarget } from '../components/ExpenseSheet'
+import { PlanSheet } from '../components/PlanSheet'
 import { ErrorNote } from '../components/ui'
-import { useDeleteRow, useExpenseCategories, useExpenseProducts, useExpenses } from '../lib/api'
-import { addDays, fmtDay, monthRange, relativeDayLabel, today } from '../lib/dates'
+import { useDeleteRow, useExpenseCategories, useExpenseProducts, useExpenses, usePlannedPayments } from '../lib/api'
+import { addDays, fmtDay, fmtDMY, monthRange, relativeDayLabel, today } from '../lib/dates'
 import { eur, expenseTitle, moneyNum } from '../lib/expenses'
 import { useDateParam } from '../lib/useDateParam'
 import { useSwipe } from '../lib/useSwipe'
@@ -21,6 +22,9 @@ export function Expenses() {
   const products = useExpenseProducts().data ?? []
   const categories = useExpenseCategories().data ?? []
   const del = useDeleteRow('expenses')
+  const planned = usePlannedPayments()
+  // The scheduling sheet: 'new', the id being edited, or closed.
+  const [planning, setPlanning] = useState<string | null>(null)
   const [target, setTarget] = useState<ExpenseTarget | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   useEffect(() => {
@@ -79,7 +83,7 @@ export function Expenses() {
         </div>
       </header>
 
-      <ErrorNote error={monthExpenses.error ?? del.error} />
+      <ErrorNote error={monthExpenses.error ?? planned.error ?? del.error} />
 
       <div key={date} className={anim}>
         <div className="da-grid">
@@ -107,6 +111,12 @@ export function Expenses() {
                   <Plus size={20} />
                 </span>
                 Ελεύθερο
+              </button>
+              <button type="button" onClick={() => setPlanning('new')}>
+                <span className="c">
+                  <CalendarClock size={20} />
+                </span>
+                Προγραμματισμός
               </button>
             </div>
           </section>
@@ -158,10 +168,39 @@ export function Expenses() {
               </ul>
             )}
           </section>
+
+          {!!planned.data?.length && (
+            <section className="da-card da-full">
+              <h3>Προγραμματισμένες ({planned.data.length})</h3>
+              <ul className="ma-entries">
+                {planned.data.map((p) => {
+                  const cat = categories.find((c) => c.id === p.category_id)
+                  return (
+                    <li key={p.id} className="ma-entry">
+                      <button type="button" className="ma-entry-main" onClick={() => setPlanning(p.id)}>
+                        <span className="ma-dot ea-dot" style={{ background: cat?.color ?? '#8a8f98' }} />
+                        <span className="ma-entry-text">
+                          <span className="ma-entry-name">{p.name}</span>
+                          <span className="ma-entry-sub">
+                            {fmtDMY(p.due_date)} · {cat?.name ?? 'Άλλα έξοδα'}
+                          </span>
+                        </span>
+                        <span className="ma-entry-kcal">{eur(p.amount)}</span>
+                        <Pencil size={13} className="ma-ico" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
 
       <ExpenseSheet target={target} date={date} onClose={() => setTarget(null)} />
+      {planning && (
+        <PlanSheet plan={planned.data?.find((p) => p.id === planning)} onClose={() => setPlanning(null)} />
+      )}
     </div>
   )
 }

@@ -243,6 +243,14 @@ export function useShoppingItems() {
   })
 }
 
+/** One-off payments still to be made, soonest first. */
+export function usePlannedPayments() {
+  return useQuery({
+    queryKey: ['planned_payments'],
+    queryFn: async () => must(await supabase.from('planned_payments').select('*').order('due_date').order('created_at')),
+  })
+}
+
 export function useReminders() {
   return useQuery({
     queryKey: ['reminders'],
@@ -467,6 +475,7 @@ type CrudTable =
   | 'body_photos'
   | 'reminders'
   | 'shoes'
+  | 'planned_payments'
 const crudKey: Record<CrudTable, string> = {
   foods: 'foods',
   expense_categories: 'expense_categories',
@@ -487,6 +496,7 @@ const crudKey: Record<CrudTable, string> = {
   body_photos: 'body_photos',
   reminders: 'reminders',
   shoes: 'shoes',
+  planned_payments: 'planned_payments',
 }
 
 export function useSaveRow<T extends CrudTable>(table: T) {
