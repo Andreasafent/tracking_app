@@ -73,7 +73,9 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
   const valid = amount != null && !picking
   const list = products.filter((p) => norm(p.name).includes(norm(q)))
 
+  const busy = save.isPending || saveProduct.isPending
   const onSave = () => {
+    if (!valid || busy) return
     const isProduct = kind === 'product' && product
     save.mutate(
       {
@@ -112,7 +114,7 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
                 <Trash2 size={16} />
               </Button>
             )}
-            <Button className="flex-1" disabled={!valid || save.isPending || saveProduct.isPending} onClick={onSave}>
+            <Button className="flex-1" disabled={!valid || busy} onClick={onSave}>
               Αποθήκευση
             </Button>
           </div>
@@ -214,11 +216,18 @@ export function ExpenseSheet(props: { target: ExpenseTarget | null; date: ISODat
           </Field>
           {kind === 'product' && product?.unit_price != null && (
             <Field label="Ποσότητα" hint={`${eur(product.unit_price)} η μονάδα`}>
-              <NumberInput value={qty} onChange={changeQty} step={1} min={0} />
+              <NumberInput value={qty} onChange={changeQty} step={1} min={0} onEnter={onSave} />
             </Field>
           )}
           <Field label="Ποσό" hint={product?.unit_price != null && qty != null ? `${num(qty)} × ${eur(product.unit_price)}` : undefined}>
-            <NumberInput value={amount} onChange={setAmount} unit="€" />
+            <NumberInput
+              key={product?.id ?? 'free'}
+              value={amount}
+              onChange={setAmount}
+              unit="€"
+              autoFocus={kind === 'product' && !editing}
+              onEnter={onSave}
+            />
           </Field>
         </>
       )}

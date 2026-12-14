@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { CalendarDays, ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, useRef } from 'react'
 import { fmtDMY } from '../lib/dates'
 import { num, parseNum } from '../lib/format'
 import { CalendarDialog } from './Calendar'
@@ -218,12 +218,18 @@ export function NumberInput(props: {
   /** Enables ↑/↓ keys and small up/down buttons that change the value by this amount. */
   step?: number
   min?: number
+  /** Takes the cursor when it appears, with the value selected so typing replaces it. */
+  autoFocus?: boolean
+  onEnter?: () => void
 }) {
+  const input = useRef<HTMLInputElement>(null)
   const show = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','))
   const [text, setText] = useState(show(props.value))
   // Resync only when the value changes from outside (not while typing "82," etc.)
   useEffect(() => {
-    if (parseNum(text) !== (props.value ?? null)) setText(show(props.value))
+    if (parseNum(text) === (props.value ?? null)) return
+    setText(show(props.value))
+    if (props.autoFocus) requestAnimationFrame(() => input.current?.select())
   }, [props.value])
 
   const bump = (dir: 1 | -1) => {
@@ -237,6 +243,10 @@ export function NumberInput(props: {
   return (
     <span className={clsx('flex items-center gap-1.5', props.className)}>
       <input
+        ref={input}
+        autoFocus={props.autoFocus}
+        onFocus={props.autoFocus ? (e) => e.target.select() : undefined}
+        enterKeyHint={props.onEnter ? 'done' : undefined}
         inputMode={props.integer ? 'numeric' : 'decimal'}
         value={text}
         placeholder={props.placeholder ?? '—'}
@@ -245,6 +255,10 @@ export function NumberInput(props: {
           props.onChange(parseNum(e.target.value))
         }}
         onKeyDown={(e) => {
+          if (e.key === 'Enter' && props.onEnter && !e.repeat) {
+            e.preventDefault()
+            props.onEnter()
+          }
           if (!props.step) return
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault()
