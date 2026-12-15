@@ -85,6 +85,29 @@ export function useStockMoves() {
   })
 }
 
+export function usePantryItems() {
+  return useQuery({
+    queryKey: ['pantry_items'],
+    queryFn: async () => must(await supabase.from('pantry_items').select('*').order('created_at')),
+  })
+}
+
+/** Creates or updates a pantry item and returns it (a new item's first count needs its id). */
+export function useSavePantryItem() {
+  return useWrite(
+    async ({ id, ...v }: Insert<'pantry_items'> & { id?: string }) =>
+      id
+        ? must(await supabase.from('pantry_items').update(v).eq('id', id).select().single())
+        : must(await supabase.from('pantry_items').insert(v).select().single()),
+    ['pantry_items'],
+  )
+}
+
+/** Its counts go with it. */
+export function useDeletePantryItem() {
+  return useWrite(async (id: string) => must(await supabase.from('pantry_items').delete().eq('id', id)), ['pantry_items', 'stock_moves'])
+}
+
 export function useCookedCounts() {
   return useQuery({
     queryKey: ['cooked_counts'],

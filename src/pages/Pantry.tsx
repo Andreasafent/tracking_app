@@ -2,41 +2,62 @@ import clsx from 'clsx'
 import { Bell, Minus, Plus, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
+import { PantryItemSheet } from '../components/PantryItemSheet'
 import { ToListButton } from '../components/StockBits'
 import { Button, ErrorNote, Field, Loading, NumberInput, Segmented, Sheet, Widget, YesNo } from '../components/ui'
 import { useSaveRow } from '../lib/api'
-import type { Food } from '../lib/database.types'
+import type { Food, PantryItem } from '../lib/database.types'
 import { fmtShort } from '../lib/dates'
 import { num } from '../lib/format'
-import { AHEAD_DAYS, qtyText, stockUnit, type Batch, type Stock } from '../lib/pantry'
+import { AHEAD_DAYS, qtyText, stockUnit, unitText, type Batch, type Stock } from '../lib/pantry'
 import { usePantry } from '../lib/usePantry'
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /** Finished, running low, or not enough for what is written ahead. */
 const wanting = (s: Stock) => s.qty <= 0 || s.low || s.needed > s.qty
+/** Finished or at its warning level. */
+const ending = (s: Stock) => s.qty <= 0 || s.low
 
 /** Needs attention first; the rest, counted or not, follow by name. */
 const urgency = (s: Stock | undefined) => (!s ? 2 : wanting(s) ? 0 : s.check ? 1 : 2)
 
+/** A food from the foods table, or an item that lives only here. */
+type Row = { id: string; name: string; food: Food | null; item: PantryItem | null; stock: Stock | undefined }
+type Filter = 'all' | 'have' | 'low'
+
 export function Pantry() {
   const pantry = usePantry()
   const [q, setQ] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  // A food's or an item's id; 'new' is a new item.
   const [editing, setEditing] = useState<string | null>(null)
 
   if (!pantry.ready) return pantry.error ? <ErrorNote error={pantry.error} /> : <Loading />
 
-  const list = pantry.foods
-    .filter((f) => norm(f.name).includes(norm(q)))
-    .sort((a, b) => urgency(pantry.stock.get(a.id)) - urgency(pantry.stock.get(b.id)) || a.name.localeCompare(b.name, 'el'))
-  const low = [...pantry.stock.values()].filter((s) => s.qty <= 0 || s.low).length
+  const rows: Row[] = [
+    ...pantry.foods.map((f) => ({ id: f.id, name: f.name, food: f, item: null, stock: pantry.stock.get(f.id) })),
+    ...pantry.items.map((i) => ({ id: i.id, name: i.name, food: null, item: i, stock: pantry.stock.get(i.id) })),
+  ]
+  // Without a count they are only in "Όλα".
+  const shown = (r: Row) => filter === 'all' || (!!r.stock && (filter === 'have' ? r.stock.qty > 0 : ending(r.stock)))
+  const list = rows
+    .filter((r) => norm(r.name).includes(norm(q)) && shown(r))
+    .sort((a, b) => urgency(a.stock) - urgency(b.stock) || a.name.localeCompare(b.name, 'el'))
+  const low = [...pantry.stock.values()].filter(ending).length
   const food = pantry.foods.find((f) => f.id === editing) ?? null
+  const item = pantry.items.find((i) => i.id === editing) ?? null
 
   return (
     <div className="space-y-3">
       <PageHeader
         title="Αποθήκη"
         sub={`${num(pantry.stock.size, 0)} με καταμέτρηση${low ? ` · ${num(low, 0)} τελειώνουν` : ''}`}
+        actions={
+          <button type="button" className="da-pillbtn" onClick={() => setEditing('new')}>
+            <Plus size={16} /> Νέο είδος
+          </button>
+        }
       />
       <ErrorNote error={pantry.error} />
 
@@ -50,25 +71,40 @@ export function Pantry() {
         />
       </div>
 
+      <Segmented
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: 'Όλα' },
+          { value: 'have', label: 'Με απόθεμα' },
+          { value: 'low', label: 'Τελειώνουν' },
+        ]}
+      />
+
       {pantry.batches.length > 0 && <ReadyMeals batches={pantry.batches} />}
 
-      <Widget title={`${num(list.length, 0)} τρόφιμα`}>
-        {list.length === 0 && <div className="py-4 text-center text-sm text-muted">Δεν βρέθηκε.</div>}
+      <Widget title={`${num(list.length, 0)} ${list.length === 1 ? 'είδος' : 'είδη'}`}>
+        {list.length === 0 && (
+          <div className="py-4 text-center text-sm text-muted">{filter === 'all' ? 'Δεν βρέθηκε.' : 'Κανένα είδος σε αυτό το φίλτρο.'}</div>
+        )}
         <ul className="divide-y divide-line">
-          {list.map((f) => (
-            <FoodRow key={f.id} food={f} stock={pantry.stock.get(f.id)} onOpen={() => setEditing(f.id)} />
+          {list.map((r) => (
+            <PantryRow key={r.id} row={r} onOpen={() => setEditing(r.id)} />
           ))}
         </ul>
       </Widget>
 
       {food && <StockSheet key={food.id} food={food} stock={pantry.stock.get(food.id)} onClose={() => setEditing(null)} />}
+      {item && <PantryItemSheet key={item.id} item={item} stock={pantry.stock.get(item.id)} onClose={() => setEditing(null)} />}
+      {editing === 'new' && <PantryItemSheet key="new" item={null} stock={undefined} onClose={() => setEditing(null)} />}
     </div>
   )
 }
 
-function FoodRow(props: { food: Food; stock: Stock | undefined; onOpen: () => void }) {
-  const { food, stock: s } = props
+function PantryRow(props: { row: Row; onOpen: () => void }) {
+  const { row, stock: s } = { row: props.row, stock: props.row.stock }
   const short = !!s && s.needed > s.qty
+  const warns = (row.food ? row.food.stock_min : row.item?.stock_min) != null
   return (
     <li className="flex items-center gap-2">
       <button
@@ -78,8 +114,8 @@ function FoodRow(props: { food: Food; stock: Stock | undefined; onOpen: () => vo
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-semibold">{food.name}</span>
-            {food.stock_min != null && <Bell size={12} aria-label="Με ειδοποίηση" className="shrink-0 text-muted" />}
+            <span className="truncate text-sm font-semibold">{row.name}</span>
+            {warns && <Bell size={12} aria-label="Με ειδοποίηση" className="shrink-0 text-muted" />}
           </div>
           <div className="text-xs text-muted">
             {!s ? (
@@ -106,7 +142,7 @@ function FoodRow(props: { food: Food; stock: Stock | undefined; onOpen: () => vo
           <Plus size={16} className="shrink-0 text-muted" />
         )}
       </button>
-      {s && wanting(s) && <ToListButton food={food} />}
+      {s && wanting(s) && <ToListButton stock={s} />}
     </li>
   )
 }
@@ -207,14 +243,14 @@ function StockSheet(props: { food: Food; stock: Stock | undefined; onClose: () =
         <p className="text-sm text-muted">Γράψε πόσο έχεις τώρα για να αρχίσει η καταμέτρηση.</p>
       )}
       <Field label={kind === 'count' ? 'Έχω' : kind === 'add' ? 'Πρόσθεσα' : 'Κατανάλωσα'}>
-        <NumberInput value={amount} onChange={setAmount} unit={unit === 'piece' ? 'τεμ' : 'g'} autoFocus onEnter={submit} />
+        <NumberInput value={amount} onChange={setAmount} unit={unitText(unit)} autoFocus onEnter={submit} />
       </Field>
       <Field label="Ειδοποίηση" hint="Στην αρχική, όταν τελειώνει">
         <YesNo value={alert} onChange={(v) => v != null && setAlert(v)} />
       </Field>
       {alert && (
         <Field label="Όταν μένουν" hint="Τόσα ή λιγότερα. 0: μόνο όταν τελειώσει">
-          <NumberInput value={level} onChange={(v) => setLevel(v ?? 0)} unit={unit === 'piece' ? 'τεμ' : 'g'} onEnter={submit} />
+          <NumberInput value={level} onChange={(v) => setLevel(v ?? 0)} unit={unitText(unit)} onEnter={submit} />
         </Field>
       )}
       {food.unit !== 'piece' && (

@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { BoughtSheet } from '../components/BoughtSheet'
 import { PageHeader } from '../components/PageHeader'
 import { Button, ErrorNote, Sheet, Widget } from '../components/ui'
-import { useClearChecked, useDeleteRow, useFoods, useSaveRow, useShoppingItems, useToggleShopping } from '../lib/api'
-import type { Food } from '../lib/database.types'
+import { useClearChecked, useDeleteRow, useFoods, usePantryItems, useSaveRow, useShoppingItems, useToggleShopping } from '../lib/api'
+import type { Food, PantryItem } from '../lib/database.types'
 import { num } from '../lib/format'
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -19,7 +19,8 @@ export function Shopping() {
   const [text, setText] = useState('')
   const [picking, setPicking] = useState(false)
   const foods = useFoods().data ?? []
-  const [bought, setBought] = useState<Food | null>(null)
+  const pantryItems = usePantryItems().data ?? []
+  const [bought, setBought] = useState<{ food?: Food; item?: PantryItem } | null>(null)
 
   const rows = items.data ?? []
   // Ticked items sink to the bottom, otherwise the order they were added in.
@@ -72,8 +73,10 @@ export function Shopping() {
                   onClick={() => {
                     toggle.mutate({ id: r.id, checked: !r.checked })
                     // A food just bought: offer to put it in the ΑΠΟΘΗΚΗ.
-                    const food = !r.checked && foods.find((f) => f.id === r.food_id)
-                    if (food) setBought(food)
+                    // Things typed by hand that match an item kept only in the ΑΠΟΘΗΚΗ count too.
+                    const food = !r.checked ? foods.find((f) => f.id === r.food_id) : undefined
+                    const item = !r.checked && !r.food_id ? pantryItems.find((i) => i.name.trim().toLowerCase() === r.name.trim().toLowerCase()) : undefined
+                    if (food || item) setBought({ food, item })
                   }}
                   className="ui-row -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-surface-2"
                 >
@@ -108,7 +111,7 @@ export function Shopping() {
         </Widget>
       )}
 
-      {bought && <BoughtSheet key={bought.id} food={bought} onClose={() => setBought(null)} />}
+      {bought && <BoughtSheet key={(bought.food ?? bought.item)!.id} {...bought} onClose={() => setBought(null)} />}
 
       <FoodPickerSheet
         open={picking}

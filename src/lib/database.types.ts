@@ -65,13 +65,23 @@ type FoodRow = {
   user_id: string
 }
 
+type PantryItemRow = {
+  created_at: string
+  id: string
+  name: string
+  stock_min: number | null
+  unit: string
+  user_id: string
+}
+
 type StockMoveRow = {
   amount: number
   at: string
-  food_id: string
+  food_id: string | null
   id: string
+  item_id: string | null
   kind: 'count' | 'add' | 'use'
-  unit: 'g' | 'piece'
+  unit: string
   user_id: string
 }
 
@@ -399,7 +409,8 @@ export type Database = {
       activities: Table<ActivityRow, 'name'>
       app_settings: Table<AppSettingsRow, never>
       cooked_counts: Table<CookedCountRow, 'batch_key' | 'portions'>
-      stock_moves: Table<StockMoveRow, 'food_id' | 'kind' | 'amount' | 'unit'>
+      pantry_items: Table<PantryItemRow, 'name'>
+      stock_moves: Table<StockMoveRow, 'kind' | 'amount' | 'unit'>
       body_photos: Table<BodyPhotoRow, 'taken_on' | 'path' | 'thumb_path'>
       daily_log: Table<DailyLogRow, 'date'>
       distance_efforts: Table<DistanceEffortRow, 'distance_id' | 'date'>
@@ -449,6 +460,7 @@ export type DailyLog = DailyLogRow
 export type Activity = ActivityRow
 export type Food = FoodRow
 export type StockMove = StockMoveRow
+export type PantryItem = PantryItemRow
 export type CookedCount = CookedCountRow
 export type MealEntry = MealEntryRow
 export type Period = PeriodRow

@@ -1,6 +1,6 @@
 // The ΑΠΟΘΗΚΗ arithmetic. Nothing here is stored: stock is replayed from the hand-written moves and
 // the meals whose time has passed, so correcting an old meal corrects the stock too.
-import type { CookedCount, Food, MealEntry, MealSlot, StockMove } from './database.types'
+import type { CookedCount, Food, MealEntry, MealSlot, PantryItem, StockMove } from './database.types'
 import { addDays, parseISO, toISO, type ISODate } from './dates'
 import { num } from './format'
 import { foodOf, itemsOf } from './meals'
@@ -27,11 +27,18 @@ export type StockUnit = 'g' | 'piece'
 /** The unit a food's stock is kept in (a food weighed in MACROS can be counted by the piece). */
 export const stockUnit = (f: Food): StockUnit => (f.stock_pieces || f.unit === 'piece' ? 'piece' : 'g')
 
-export const qtyText = (qty: number, unit: StockUnit) => `${num(qty, 1)} ${unit === 'piece' ? 'τεμ' : 'g'}`
+/** A food's unit is 'g' or 'piece'; a pantry item's is whatever was typed. */
+export const unitText = (unit: string) => (unit === 'piece' ? 'τεμ' : unit)
+export const qtyText = (qty: number, unit: string) => `${num(qty, 1)} ${unitText(unit)}`
 
 export interface Stock {
-  food: Food
-  unit: StockUnit
+  /** The food's or the pantry item's id. */
+  id: string
+  name: string
+  /** Exactly one of the two: a food from the foods table, or an item kept only in the ΑΠΟΘΗΚΗ. */
+  food: Food | null
+  item: PantryItem | null
+  unit: string
   qty: number
   /** More was eaten than the stock had: the count is probably wrong. */
   check: boolean
@@ -97,6 +104,7 @@ type Event =
 
 export function pantryOf(input: {
   foods: Food[]
+  items: PantryItem[]
   meals: MealEntry[]
   moves: StockMove[]
   cooked: CookedCount[]
@@ -105,6 +113,7 @@ export function pantryOf(input: {
 }): Pantry {
   const { foods, times, now } = input
   const byId = new Map(foods.map((f) => [f.id, f]))
+  const itemById = new Map(input.items.map((i) => [i.id, i]))
   const horizon = parseISO(addDays(toISO(new Date(now)), AHEAD_DAYS + 1)).getTime()
 
   const past: Event[] = []
@@ -151,13 +160,19 @@ export function pantryOf(input: {
       }
     } else if (e.order === 1) {
       const { move } = e
-      const food = byId.get(move.food_id)
-      if (!food || move.unit !== stockUnit(food)) continue
-      let s = stock.get(food.id)
+      const food = move.food_id ? byId.get(move.food_id) : undefined
+      const item = move.item_id ? itemById.get(move.item_id) : undefined
+      const owner = food
+        ? { id: food.id, name: food.name, unit: stockUnit(food) as string, food, item: null }
+        : item
+          ? { id: item.id, name: item.name, unit: item.unit, food: null, item }
+          : null
+      if (!owner || move.unit !== owner.unit) continue
+      let s = stock.get(owner.id)
       if (!s) {
         if (move.kind === 'use') continue
-        s = { food, unit: stockUnit(food), qty: 0, check: false, needed: 0, low: false }
-        stock.set(food.id, s)
+        s = { ...owner, qty: 0, check: false, needed: 0, low: false }
+        stock.set(owner.id, s)
       }
       if (move.kind === 'use') {
         const qty = s.qty - move.amount
@@ -183,7 +198,10 @@ export function pantryOf(input: {
   }
 
   // No level, no warning: each food opts in (0 warns only when it is finished).
-  for (const s of stock.values()) s.low = s.food.stock_min != null && s.qty <= s.food.stock_min + EPS
+  for (const s of stock.values()) {
+    const min = s.food ? s.food.stock_min : s.item!.stock_min
+    s.low = min != null && s.qty <= min + EPS
+  }
 
   return { stock, batches: [...batches.values()].filter((b) => b.portions > EPS).sort((a, b) => a.cookedOn.localeCompare(b.cookedOn)) }
 }

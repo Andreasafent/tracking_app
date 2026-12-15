@@ -2,21 +2,24 @@
 import clsx from 'clsx'
 import { Check, ShoppingCart } from 'lucide-react'
 import { useSaveRow, useShoppingItems } from '../lib/api'
-import type { Food } from '../lib/database.types'
+import type { Stock } from '../lib/pantry'
 
-/** Puts a food on the shopping list; shows a tick while it is already waiting there.
+/** Puts a food or pantry item on the shopping list; shows a tick while it is already waiting there.
  *  `labeled` spells the action out instead of showing the icon alone. */
-export function ToListButton(props: { food: Food; labeled?: boolean }) {
+export function ToListButton(props: { stock: Stock; labeled?: boolean }) {
+  const { food, name } = props.stock
   const items = useShoppingItems()
   const add = useSaveRow('shopping_items')
-  const listed = !!items.data?.some((i) => i.food_id === props.food.id && !i.checked)
+  // A pantry item is on the list as plain text, so it is matched by its name.
+  const same = (n: string) => n.trim().toLowerCase() === name.trim().toLowerCase()
+  const listed = !!items.data?.some((i) => !i.checked && (food ? i.food_id === food.id : !i.food_id && same(i.name)))
   return (
     <button
       type="button"
       aria-label={listed ? 'Είναι στη λίστα αγορών' : 'Στη λίστα αγορών'}
       title={listed ? 'Είναι στη λίστα αγορών' : 'Στη λίστα αγορών'}
       disabled={listed || !items.data || add.isPending}
-      onClick={() => add.mutate({ name: props.food.name, food_id: props.food.id })}
+      onClick={() => add.mutate({ name, food_id: food?.id })}
       className={clsx(
         'shrink-0 rounded-full transition disabled:hover:brightness-100',
         props.labeled

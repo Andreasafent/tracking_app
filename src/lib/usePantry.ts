@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useAppSettings, useCookedCounts, useFoods, useMealsSince, useStockMoves } from './api'
+import { useAppSettings, useCookedCounts, useFoods, useMealsSince, usePantryItems, useStockMoves } from './api'
 import { addDays, toISO } from './dates'
 import { COOKED_LOOKBACK, mealTimesOf, pantryOf } from './pantry'
 
@@ -21,6 +21,7 @@ function useNow() {
 /** The stock as it stands right now. `ready` is false until everything it is worked out from is here. */
 export function usePantry() {
   const foods = useFoods()
+  const items = usePantryItems()
   const moves = useStockMoves()
   const cooked = useCookedCounts()
   const settings = useAppSettings()
@@ -29,7 +30,7 @@ export function usePantry() {
   const meals = useMealsSince(since)
   const clock = useNow()
 
-  const ready = !!foods.data && !!moves.data && !!cooked.data && settings.data !== undefined && (!since || !!meals.data)
+  const ready = !!foods.data && !!items.data && !!moves.data && !!cooked.data && settings.data !== undefined && (!since || !!meals.data)
   // A move saved between two ticks must not sit in the future.
   const now = Math.max(clock, moves.dataUpdatedAt, meals.dataUpdatedAt)
   const pantry = useMemo(
@@ -37,6 +38,7 @@ export function usePantry() {
       ready
         ? pantryOf({
             foods: foods.data!,
+            items: items.data!,
             meals: meals.data ?? [],
             moves: moves.data!,
             cooked: cooked.data!,
@@ -44,14 +46,15 @@ export function usePantry() {
             now,
           })
         : null,
-    [ready, foods.data, meals.data, moves.data, cooked.data, settings.data, now],
+    [ready, foods.data, items.data, meals.data, moves.data, cooked.data, settings.data, now],
   )
 
   return {
     ready,
     foods: foods.data ?? [],
+    items: items.data ?? [],
     stock: pantry?.stock ?? new Map(),
     batches: pantry?.batches ?? [],
-    error: foods.error ?? moves.error ?? cooked.error ?? settings.error ?? meals.error,
+    error: foods.error ?? items.error ?? moves.error ?? cooked.error ?? settings.error ?? meals.error,
   }
 }

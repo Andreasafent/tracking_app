@@ -6,7 +6,7 @@ import { usePantry } from '../lib/usePantry'
 import { ToListButton } from './StockBits'
 import { ErrorNote } from './ui'
 
-/** Foods with a warning turned on that are at their level, as of now. Renders nothing when there are none. */
+/** Foods and items with a warning turned on that are at their level, as of now. Renders nothing when there are none. */
 export function PantryAlerts() {
   const pantry = usePantry()
   const navigate = useNavigate()
@@ -15,7 +15,7 @@ export function PantryAlerts() {
 
   const low = [...pantry.stock.values()]
     .filter((s) => s.low)
-    .sort((a, b) => a.qty - b.qty || a.food.name.localeCompare(b.food.name, 'el'))
+    .sort((a, b) => a.qty - b.qty || a.name.localeCompare(b.name, 'el'))
   if (!low.length) return null
   const shown = all ? low : low.slice(0, 3)
 
@@ -28,14 +28,14 @@ export function PantryAlerts() {
       </button>
       <ul>
         {shown.map((s) => (
-          <li key={s.food.id} className="flex items-center gap-2 py-1 pl-1">
+          <li key={s.id} className="flex items-center gap-2 py-1 pl-1">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm">{s.food.name}</div>
+              <div className="truncate text-sm">{s.name}</div>
               <div className={s.qty <= 0 ? 'text-xs font-semibold text-bad' : 'text-xs font-semibold text-warn'}>
                 {s.qty <= 0 ? 'τελείωσε' : `μένουν ${qtyText(s.qty, s.unit)}`}
               </div>
             </div>
-            <ToListButton food={s.food} labeled />
+            <ToListButton stock={s} labeled />
           </li>
         ))}
       </ul>

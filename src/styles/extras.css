@@ -17,6 +17,11 @@
 .jr-cell b { font-family: 'Outfit', 'Manrope', sans-serif; font-size: 17px; font-weight: 400; line-height: 1; }
 .jr-cell.now { outline: 2px solid var(--ink); outline-offset: 1px; }
 .jr-cell.has { background: #e2e8df; }
+/* Hover: only where there is a pointer, so a tap on a phone does not leave a day highlighted */
+@media (hover: hover) {
+  .jr-cell { transition: background-color .15s; }
+  .jr-cell:hover { background: var(--ink); color: #fff; }
+}
 .jr-cell .jr-preview { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--green); font-size: 0; }
 .jr-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .jr-list button { display: block; width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; }
