@@ -5,12 +5,15 @@ import { PageHeader } from '../components/PageHeader'
 import { ErrorNote, Field, Loading, Segmented, Select } from '../components/ui'
 import { useSummaryHistory } from '../lib/api'
 import type { DailySummary } from '../lib/database.types'
-import { addDays, today } from '../lib/dates'
+import { addDays, fmtShort, today } from '../lib/dates'
 import { num, signed } from '../lib/format'
-import { buckets, correlation, METRICS, metric, MIN_DAYS, pairs, patterns, strength, type Days } from '../lib/insights'
+import { buckets, correlation, METRICS, metric, MIN_DAYS, pairs, patterns, strength, weekly, type Days, type Metric } from '../lib/insights'
 import '../styles/extras.css'
 
 type Span = '90' | '180' | 'all'
+
+/** Weeks needed before a week-by-week comparison is shown. */
+const MIN_WEEKS = 8
 
 /** ΣΥΣΧΕΤΙΣΕΙΣ: how what you log moves together. */
 export function Insights() {
@@ -18,7 +21,7 @@ export function Insights() {
   const [span, setSpan] = useState<Span>('all')
   const [x, setX] = useState('sleep_hours')
   const [y, setY] = useState('energy')
-  const [lag, setLag] = useState<'0' | '1'>('0')
+  const [lag, setLag] = useState<'0' | '1' | 'week'>('0')
 
   const days: Days = useMemo(() => {
     const t = today()
@@ -31,7 +34,9 @@ export function Insights() {
   const mx = metric(x)
   const my = metric(y)
   const p = useMemo(() => pairs(days, mx, my, lag === '1' ? 1 : 0), [days, mx, my, lag])
-  const r = correlation(p)
+  const weeks = useMemo(() => weekly(days, mx, my), [days, mx, my])
+  const byWeek = lag === 'week'
+  const r = correlation(byWeek ? weeks.map((w) => [w.x, w.y]) : p)
   const bars = p.length >= MIN_DAYS ? buckets(p, mx) : []
   const options = METRICS.map((m) => ({ value: m.key, label: m.label }))
 
@@ -69,10 +74,25 @@ export function Insights() {
               options={[
                 { value: '0', label: 'Ίδια μέρα' },
                 { value: '1', label: 'Επόμενη μέρα' },
+                { value: 'week', label: 'Ανά εβδομάδα' },
               ]}
             />
           </div>
-          {bars.length < 2 ? (
+          {byWeek ? (
+            weeks.length < MIN_WEEKS ? (
+              <p className="da-empty">Χρειάζονται τουλάχιστον {MIN_WEEKS} εβδομάδες με δεδομένα.</p>
+            ) : (
+              <>
+                <p className="in-verdict">{verdict(r)}</p>
+                <WeekChart metric={mx} weeks={weeks} side="x" />
+                <WeekChart metric={my} weeks={weeks} side="y" />
+                <p className="da-dim">
+                  Εβδομαδιαίοι μέσοι όροι (Πέμπτη–Τετάρτη) · {weeks.length} εβδομάδες
+                  {r != null && ` · r = ${num(r, 2)}`}
+                </p>
+              </>
+            )
+          ) : bars.length < 2 ? (
             <p className="da-empty">Δεν φτάνουν τα δεδομένα για αυτόν τον συνδυασμό.</p>
           ) : (
             <>
@@ -125,6 +145,24 @@ export function Insights() {
           Δείχνουν τι συμβαίνει μαζί, όχι τι προκαλεί τι. Με λίγες μέρες στη μία ομάδα, μια διαφορά μπορεί να είναι σύμπτωση.
         </p>
       </div>
+    </div>
+  )
+}
+
+/** One of the two compared values, week by week. Each has its own chart, as their scales differ. */
+function WeekChart(props: { metric: Metric; weeks: ReturnType<typeof weekly>; side: 'x' | 'y' }) {
+  const m = props.metric
+  const unit = m.yesNo ? 'μέρες' : m.unit
+  const label = m.yesNo ? `${m.label} (μέρες την εβδομάδα)` : m.label
+  return (
+    <div className="in-week">
+      <h4>{label}</h4>
+      <TrendChart
+        height={150}
+        data={props.weeks.map((w) => ({ label: fmtShort(w.from), value: w[props.side] }))}
+        x="label"
+        series={[{ key: 'value', label, color: props.side === 'x' ? 'var(--series-2)' : 'var(--series-1)', digits: m.yesNo ? 1 : m.digits, unit }]}
+      />
     </div>
   )
 }

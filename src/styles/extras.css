@@ -46,3 +46,4 @@
 .in-diff { text-align: right; font-weight: 700; }
 .in-diff.good { color: #2e8b5e; }
 .in-diff.bad { color: #c9544a; }
+.in-week h4 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; }

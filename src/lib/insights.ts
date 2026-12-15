@@ -1,5 +1,5 @@
 import type { DailySummary } from './database.types'
-import { addDays, type ISODate } from './dates'
+import { addDays, statsWeek, type ISODate } from './dates'
 
 /** better: which direction is the good one, for colouring a difference. */
 export type Metric = {
@@ -34,6 +34,7 @@ export const METRICS: Metric[] = [
   { key: 'water', label: 'Νερό', unit: 'lt', digits: 2, get: logged('water') },
   { key: 'steps', label: 'Βήματα', digits: 0, get: logged('steps') },
   { key: 'trained', label: 'Προπόνηση', digits: 0, yesNo: true, get: (d) => (Number(d.training_min) > 0 ? 1 : 0) },
+  { key: 'training_min', label: 'Λεπτά προπόνησης', unit: 'min', digits: 0, get: (d) => Number(d.training_min ?? 0) },
   { key: 'alcohol', label: 'Αλκοόλ', digits: 0, yesNo: true, get: flag('alcohol') },
   { key: 'sugar', label: 'Ζάχαρη', digits: 0, yesNo: true, get: flag('sugar') },
 ]
@@ -55,6 +56,28 @@ export function pairs(days: Days, x: Metric, y: Metric, lag: 0 | 1): [number, nu
 }
 
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+
+/** A week with fewer logged days than this says too little about itself. */
+const MIN_WEEK_DAYS = 3
+
+/** Weekly averages of x and y, oldest first (Thursday→Wednesday). A yes/no value counts days per week. */
+export function weekly(days: Days, x: Metric, y: Metric): { from: ISODate; x: number; y: number }[] {
+  const weeks = new Map<ISODate, { x: number[]; y: number[] }>()
+  for (const [date, d] of days) {
+    const { from } = statsWeek(date)
+    const w = weeks.get(from) ?? { x: [], y: [] }
+    weeks.set(from, w)
+    const a = x.get(d)
+    const b = y.get(d)
+    if (a != null) w.x.push(a)
+    if (b != null) w.y.push(b)
+  }
+  const value = (m: Metric, v: number[]) => (m.yesNo ? mean(v) * 7 : mean(v))
+  return [...weeks]
+    .filter(([, w]) => w.x.length >= MIN_WEEK_DAYS && w.y.length >= MIN_WEEK_DAYS)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([from, w]) => ({ from, x: value(x, w.x), y: value(y, w.y) }))
+}
 const variance = (v: number[]) => {
   const m = mean(v)
   return v.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, v.length - 1)
