@@ -42,6 +42,10 @@
 .st-box { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; }
 .st-weeknote { margin-top: 14px; }
 
+.st-gain { color: var(--muted); }
+.st-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; margin-top: 16px; }
+.st-facts > div { display: flex; flex-direction: column; gap: 4px; }
+.st-facts .da-num { font-size: 22px; }
 .st-sub { margin-top: 18px; }
 .st-weekdays { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
 .st-weekdays li { display: grid; grid-template-columns: 26px 1fr 42px; align-items: center; gap: 10px; font-size: 13px; }

@@ -334,6 +334,8 @@ type AppSettingsRow = {
   green_over: number
   yellow_under: number
   yellow_over: number
+  goal_weight: number | null
+  kilo_start: string | null
   breakfast_time: string
   lunch_time: string
   dinner_time: string

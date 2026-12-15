@@ -7,7 +7,7 @@ import { Button, DateInput, ErrorNote, Field, NumberInput, Select, Sheet, TextIn
 import { useActivities, useActivityUsage, useAppSettings, useDeleteRow, useSaveAppSettings, useSaveRow } from '../lib/api'
 import { DEFAULT_LIMITS, type Limits } from '../lib/consistency'
 import type { Activity } from '../lib/database.types'
-import { DEFAULT_COUNTDOWN } from '../lib/dates'
+import { DEFAULT_COUNTDOWN, today } from '../lib/dates'
 import { num } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
@@ -84,6 +84,8 @@ export function SettingsPage() {
 
       <CountdownSettings />
 
+      <GoalSettings />
+
       <LimitSettings />
 
       <ActivitySheet activity={editing} onClose={() => setEditing(null)} />
@@ -106,6 +108,39 @@ function CountdownSettings() {
       <Field label="Ημερομηνία στόχος" hint="Το ΓΕΝΙΚΑ δείχνει πόσες μέρες μένουν">
         <DateInput value={value} onChange={(countdown_date) => save.mutate({ countdown_date })} />
       </Field>
+    </Widget>
+  )
+}
+
+/** The weight to reach by the target date above, and the day the "next kilo" counter on STREAK starts from. */
+function GoalSettings() {
+  const settings = useAppSettings()
+  const save = useSaveAppSettings()
+  const [goal, setGoal] = useState<number | null | undefined>(undefined)
+  const [start, setStart] = useState<string | undefined>(undefined)
+  const savedGoal = settings.data?.goal_weight ?? null
+  const savedStart = settings.data?.kilo_start ?? today()
+  const goalNow = goal === undefined ? savedGoal : goal
+  const startNow = start ?? savedStart
+  const changed = (goal !== undefined && goal !== savedGoal) || (start !== undefined && start !== savedStart)
+
+  return (
+    <Widget title="Στόχος βάρους">
+      <ErrorNote error={settings.error ?? save.error} />
+      <Field label="Στόχος κιλών" hint="Μέχρι την ημερομηνία στόχο της αντίστροφης μέτρησης">
+        <NumberInput value={goalNow} onChange={setGoal} unit="kg" />
+      </Field>
+      <Field label="Μέτρηση λίπους από" hint="Από πότε μετράει το «επόμενο κιλό»">
+        <DateInput value={startNow} onChange={setStart} />
+      </Field>
+      <Button
+        variant="ghost"
+        className="mt-3 w-full"
+        disabled={!changed || save.isPending || (goalNow != null && goalNow <= 0)}
+        onClick={() => save.mutate({ goal_weight: goalNow, kilo_start: startNow }, { onSuccess: () => (setGoal(undefined), setStart(undefined)) })}
+      >
+        Αποθήκευση στόχου
+      </Button>
     </Widget>
   )
 }

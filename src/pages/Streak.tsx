@@ -3,8 +3,9 @@ import { ArrowUpRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { DayPick } from '../components/DayPick'
+import { GoalCard, KiloTrophies, NextKilo } from '../components/FatCards'
 import { ErrorNote, Loading, Segmented } from '../components/ui'
-import { useAppSettings, useIntakeHistory, usePeriods, useTrainingPlans } from '../lib/api'
+import { useAppSettings, useBalanceHistory, useIntakeHistory, usePeriods, useTrainingPlans } from '../lib/api'
 import {
   DEFAULT_LIMITS,
   LEVEL_NAME,
@@ -16,7 +17,8 @@ import {
   yearWeeks,
   type Day,
 } from '../lib/consistency'
-import { MONTHS, MONTHS_SHORT, addDays, eachDay, fmtDMY, fmtDayDMY, monthRange, parseISO, statsWeek, today } from '../lib/dates'
+import { burnCheck, fatCounter, goalPlan, kiloAchievements, weightOn } from '../lib/fat'
+import { DEFAULT_COUNTDOWN, MONTHS, MONTHS_SHORT, addDays, eachDay, fmtDMY, fmtDayDMY, monthRange, parseISO, statsWeek, today } from '../lib/dates'
 import { num, signed } from '../lib/format'
 import '../styles/pages.css'
 import '../styles/streak.css'
@@ -41,6 +43,7 @@ export function Streak() {
   const plans = useTrainingPlans()
   const periods = usePeriods()
   const settings = useAppSettings()
+  const balance = useBalanceHistory()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [picked, setPicked] = useState<string | null>(null)
@@ -88,7 +91,19 @@ export function Streak() {
   const selected = picked && picked >= range.from && picked <= range.to ? picked : null
   const selectedDay = selected ? days.get(selected) : undefined
 
-  const loading = history.isLoading || plans.isLoading || periods.isLoading || settings.isLoading
+  const rows = balance.data ?? []
+  // The counter starts on the day chosen in the settings; today until one is chosen.
+  const kiloStart = settings.data?.kilo_start ?? now
+  const counter = useMemo(() => fatCounter(rows, kiloStart, now), [rows, kiloStart, now])
+  const kiloTrophies = useMemo(() => kiloAchievements(rows, kiloStart, now), [rows, kiloStart, now])
+  const target = settings.data?.countdown_date ?? DEFAULT_COUNTDOWN
+  const plan = useMemo(() => goalPlan(rows, settings.data?.goal_weight ?? null, target, now), [rows, settings.data?.goal_weight, target, now])
+  const burn = useMemo(() => burnCheck(rows, now), [rows, now])
+  const nowWeight = weightOn(rows, now)
+  const startWeight = weightOn(rows, kiloStart)
+  const scale = nowWeight != null && startWeight != null ? nowWeight - startWeight : null
+
+  const loading = balance.isLoading || history.isLoading || plans.isLoading || periods.isLoading || settings.isLoading
 
   return (
     <div className="da da-flat">
@@ -111,7 +126,7 @@ export function Streak() {
         </div>
       </header>
 
-      <ErrorNote error={history.error ?? plans.error ?? periods.error ?? settings.error} />
+      <ErrorNote error={balance.error ?? history.error ?? plans.error ?? periods.error ?? settings.error} />
 
       {loading ? (
         <Loading />
@@ -167,6 +182,10 @@ export function Streak() {
                 ))}
               </div>
             </section>
+
+            <NextKilo counter={counter} start={kiloStart} today={now} scale={scale} burn={burn} />
+
+            <GoalCard plan={plan} target={target} today={now} hasGoal={!!settings.data?.goal_weight} />
 
             <section className="da-card da-full">
               {view === 'month' ? (
@@ -287,6 +306,8 @@ export function Streak() {
                 ))}
               </ul>
             </section>
+
+            <KiloTrophies list={kiloTrophies} start={kiloStart} />
           </div>
         </>
       )}

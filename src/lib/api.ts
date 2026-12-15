@@ -43,6 +43,17 @@ export function useIntakeHistory() {
   })
 }
 
+/** Date, intake, burn and weight of every day: what the fat counter and the weight goal need. */
+export function useBalanceHistory() {
+  return useQuery({
+    queryKey: ['summary', 'balance'],
+    queryFn: () =>
+      readAll(async (from, to) =>
+        must(await supabase.from('daily_summary').select('date, kcal, burned, weight').order('date').range(from, to)),
+      ),
+  })
+}
+
 export function useDailyLog(date: ISODate) {
   return useQuery({
     queryKey: ['daily_log', date],
