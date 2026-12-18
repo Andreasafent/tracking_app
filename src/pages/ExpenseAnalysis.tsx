@@ -32,6 +32,10 @@ export function ExpenseAnalysis() {
   const prevTotal = all.filter((e) => e.date >= prevRange.from && e.date <= prevRange.to).reduce((a, e) => a + e.amount, 0)
   const groups = useMemo(() => groupByCategory(rows, products, categories), [rows, products, categories])
   const perProduct = groups.flatMap((g) => g.items.map((i) => ({ ...i, color: g.color }))).sort((a, b) => b.total - a.total)
+  // This month only: what the month ends at if the days left are spent like the days so far.
+  const dayNow = Number(today().slice(8))
+  const daysInMonth = Number(range.to.slice(8))
+  const forecast = m === now && total > 0 && dayNow < daysInMonth ? (total / dayNow) * daysInMonth : null
   const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
 
   return (
@@ -68,6 +72,11 @@ export function ExpenseAnalysis() {
           <div className="da-caption">
             <b>{prevTotal > 0 || total > 0 ? `${signed(total - prevTotal, 2)} €` : '—'}</b> από {MONTHS[prev.m - 1]} ({eur(prevTotal)}) ·{' '}
             {num(rows.length, 0)} καταχωρήσεις
+            {forecast != null && (
+              <>
+                {' · '}πρόβλεψη μήνα <b>{eur(forecast)}</b>
+              </>
+            )}
           </div>
         </section>
 
