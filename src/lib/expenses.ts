@@ -33,7 +33,22 @@ export function nextDueAfter(from: ISODate, r: Recurrence): ISODate {
   return toISO(d)
 }
 
-/** What an expense is called in lists: its title, else the product, else a placeholder. */
+/** The active repeating products still to be paid up to `to` (an overdue one counts), with their total. A weekly one can fall more than once. */
+export function dueUntil(products: ExpenseProduct[], to: ISODate): { count: number; amount: number } {
+  let count = 0
+  let amount = 0
+  for (const p of products) {
+    if (!p.active || !p.recurrence || !p.next_due) continue
+    for (let d = p.next_due, i = 0; d <= to && i < 60; d = nextDueAfter(d, p.recurrence), i++) {
+      count++
+      amount += p.unit_price ?? 0
+    }
+  }
+  return { count, amount }
+}
+
+/** What an expense is called in lists
+: its title, else the product, else a placeholder. */
 export const expenseTitle = (e: Expense, products: ExpenseProduct[]) =>
   e.name || products.find((p) => p.id === e.product_id)?.name || 'Χωρίς τίτλο'
 

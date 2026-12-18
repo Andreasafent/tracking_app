@@ -3,9 +3,9 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ErrorNote } from '../components/ui'
-import { useExpenseCategories, useExpenseProducts, useExpenses } from '../lib/api'
+import { useExpenseCategories, useExpenseProducts, useExpenses, usePlannedPayments } from '../lib/api'
 import { MONTHS, monthRange, today } from '../lib/dates'
-import { eur, groupByCategory, moneyNum } from '../lib/expenses'
+import { dueUntil, eur, groupByCategory, moneyNum } from '../lib/expenses'
 import { num, signed } from '../lib/format'
 import '../styles/pages.css'
 
@@ -24,6 +24,7 @@ export function ExpenseAnalysis() {
   const expenses = useExpenses(prevRange.from, range.to)
   const products = useExpenseProducts().data ?? []
   const categories = useExpenseCategories().data ?? []
+  const planned = usePlannedPayments().data ?? []
   const [open, setOpen] = useState<string | null>(null)
 
   const all = expenses.data ?? []
@@ -32,10 +33,16 @@ export function ExpenseAnalysis() {
   const prevTotal = all.filter((e) => e.date >= prevRange.from && e.date <= prevRange.to).reduce((a, e) => a + e.amount, 0)
   const groups = useMemo(() => groupByCategory(rows, products, categories), [rows, products, categories])
   const perProduct = groups.flatMap((g) => g.items.map((i) => ({ ...i, color: g.color }))).sort((a, b) => b.total - a.total)
-  // This month only: what the month ends at if the days left are spent like the days so far.
+  // This month only: what it ends at if the days left are spent like the days so far, plus the payments still
+  // due by the end of it: scheduled one-offs and active repeating products (counted on their own, not spread over the days).
   const dayNow = Number(today().slice(8))
   const daysInMonth = Number(range.to.slice(8))
-  const forecast = m === now && total > 0 && dayNow < daysInMonth ? (total / dayNow) * daysInMonth : null
+  const duePlanned = planned.filter((p) => p.due_date <= range.to)
+  const dueRepeating = dueUntil(products, range.to)
+  const dueAmount = duePlanned.reduce((a, p) => a + (p.amount ?? 0), 0) + dueRepeating.amount
+  const dueCount = duePlanned.length + dueRepeating.count
+  const forecast =
+    m === now && total + dueAmount > 0 && dayNow < daysInMonth ? total + (total / dayNow) * (daysInMonth - dayNow) + dueAmount : null
   const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
 
   return (
@@ -75,6 +82,7 @@ export function ExpenseAnalysis() {
             {forecast != null && (
               <>
                 {' · '}πρόβλεψη μήνα <b>{eur(forecast)}</b>
+                {dueCount > 0 && ` (με ${eur(dueAmount)} προγραμματισμένα και συνδρομές)`}
               </>
             )}
           </div>
