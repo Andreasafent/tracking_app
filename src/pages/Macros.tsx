@@ -310,8 +310,8 @@ export function Macros() {
                                     </span>
                                     <span className="ma-entry-sub">
                                       Π {num(it.protein, 1)} · Υ {num(it.carbs, 1)} · Λ {num(it.fat, 1)}
+                                      {itemCost(it, foods) != null && ` · ${eur(itemCost(it, foods))}`}
                                     </span>
-                                    {itemCost(it, foods) != null && <span className="ma-entry-sub cost">{eur(itemCost(it, foods))}</span>}
                                   </span>
                                   <span className="ma-item-kcal">{num(it.kcal, 0)} kcal</span>
                                 </li>

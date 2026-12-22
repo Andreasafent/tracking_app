@@ -297,8 +297,8 @@ export function Calculator() {
                       <span className="ca-line-name">{l.name}</span>
                       <span className="ca-line-sub">
                         {num(l.n.kcal, 0)} kcal · Π {num(l.n.protein, 1)} · Υ {num(l.n.carbs, 1)} · Λ {num(l.n.fat, 1)}
+                        {l.cost != null && ` · ${eur(l.cost)}`}
                       </span>
-                      {l.cost != null && <span className="ca-line-sub cost">{eur(l.cost)}</span>}
                     </span>
                     <span className="ca-line-amt">
                       <NumberInput
