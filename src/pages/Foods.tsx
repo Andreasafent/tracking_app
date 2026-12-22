@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Button, ErrorNote, Field, NumberInput, Segmented, Sheet, TextInput, Widget } from '../components/ui'
 import { useDeleteRow, useFoods, useSaveRow } from '../lib/api'
 import type { Food } from '../lib/database.types'
+import { eur } from '../lib/expenses'
 import { num } from '../lib/format'
 
 export function Foods() {
@@ -58,6 +59,7 @@ export function Foods() {
                   <div className="text-xs text-muted">
                     ανά {f.unit === 'piece' ? `${num(f.per_amount)} τεμ` : `${num(f.per_amount)}g`} · Π {num(f.protein)} · Υ{' '}
                     {num(f.carbs)} · Λ {num(f.fat)}
+                    {f.price != null && ` · ${eur(f.price)}/${f.unit === 'piece' ? 'τεμ' : 'kg'}`}
                   </div>
                 </div>
                 <div className="text-right text-sm font-bold">
@@ -108,8 +110,7 @@ function FoodSheet(props: { food: Partial<Food> | null; onClose: () => void }) {
                   protein: f.protein ?? 0,
                   carbs: f.carbs ?? 0,
                   fat: f.fat ?? 0,
-                  iron: f.iron ?? null,
-                  omega3: f.omega3 ?? null,
+                  price: f.price ?? null,
                   per_amount: f.per_amount!,
                   unit: f.unit ?? 'g',
                 },
@@ -127,7 +128,8 @@ function FoodSheet(props: { food: Partial<Food> | null; onClose: () => void }) {
       <div className="mt-3">
         <Segmented
           value={(f.unit ?? 'g') as 'g' | 'piece'}
-          onChange={(v) => setF((x) => ({ ...x, unit: v, per_amount: v === 'piece' ? 1 : 100 }))}
+          // A price per kg means nothing per piece, so switching the tab empties it.
+          onChange={(v) => setF((x) => ({ ...x, unit: v, per_amount: v === 'piece' ? 1 : 100, price: v === x.unit ? x.price : null }))}
           options={[
             { value: 'g', label: 'Ανά γραμμάρια' },
             { value: 'piece', label: 'Ανά τεμάχιο' },
@@ -149,11 +151,8 @@ function FoodSheet(props: { food: Partial<Food> | null; onClose: () => void }) {
       <Field label="Λιπαρά">
         <NumberInput value={f.fat} onChange={(v) => set('fat', v)} unit="g" />
       </Field>
-      <Field label="Σίδηρος">
-        <NumberInput value={f.iron} onChange={(v) => set('iron', v)} unit="mg" />
-      </Field>
-      <Field label="Ω3">
-        <NumberInput value={f.omega3} onChange={(v) => set('omega3', v)} unit="g" />
+      <Field label={f.unit === 'piece' ? 'Τιμή ανά τεμάχιο' : 'Τιμή ανά κιλό'} hint="Για το κόστος των γευμάτων">
+        <NumberInput value={f.price} onChange={(v) => set('price', v)} unit="€" />
       </Field>
     </Sheet>
   )

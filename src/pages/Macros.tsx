@@ -9,8 +9,9 @@ import { Button, ErrorNote, Sheet, Segmented, TextInput, Field, NumberInput } fr
 import { useDeleteMeal, useFoods, useMeals, usePeriods, useSaveMeal, useTrainingPlans } from '../lib/api'
 import type { Json, MealEntry, MealSlot } from '../lib/database.types'
 import { addDays, fmtDay, relativeDayLabel, today, type ISODate } from '../lib/dates'
+import { costText, eur } from '../lib/expenses'
 import { num } from '../lib/format'
-import { entryFromRecipe, itemsOf, SLOTS, slotLabel } from '../lib/meals'
+import { entryCost, entryFromRecipe, itemCost, sumCosts, itemsOf, SLOTS, slotLabel } from '../lib/meals'
 import { intakeTarget, macroTargets } from '../lib/training'
 import { useDateParam } from '../lib/useDateParam'
 import { useSwipe } from '../lib/useSwipe'
@@ -51,6 +52,13 @@ export function Macros() {
   const anim = dir === 'next' ? 'anim-from-right' : dir === 'prev' ? 'anim-from-left' : ''
 
   const rows = meals.data ?? []
+  // At today's prices. Quick entries have no ingredients, so no cost.
+  const costsOf = (list: MealEntry[]) => {
+    const sums = list.map((e) => entryCost(itemsOf(e.items), e.servings ?? 1, foods))
+    const total = sumCosts(sums.map((s) => s.total)).total
+    return { total, missing: sums.reduce((a, s) => a + s.missing, 0) }
+  }
+  const dayCost = costsOf(rows)
   const kcal = total(rows, 'kcal')
   const target = intake.kcal
   const remaining = target == null ? null : target - kcal
@@ -127,6 +135,11 @@ export function Macros() {
                 </>
               )}
             </div>
+            {dayCost.total != null && (
+              <div className="da-caption">
+                κόστος <b>{costText(dayCost)}</b>
+              </div>
+            )}
             {target == null && (
               <button type="button" className="da-notice" onClick={() => navigate('/training')}>
                 <TriangleAlert size={14} /> Δεν υπάρχει στόχος θερμίδων για αυτή τη μέρα
@@ -173,6 +186,7 @@ export function Macros() {
 
           {SLOTS.map((s) => {
             const entries = rows.filter((r) => r.slot === s.value)
+            const slotCost = costsOf(entries)
             const act = (fn: () => void) => (e: React.MouseEvent) => {
               e.stopPropagation()
               fn()
@@ -230,6 +244,7 @@ export function Macros() {
                 <div className="ma-sum">
                   <span className="da-num ma-kcal">{num(total(entries, 'kcal'), 0)}</span>
                   <span className="da-dim">kcal</span>
+                  {slotCost.total != null && <span className="da-dim">· {eur(slotCost.total)}</span>}
                   <span className="da-dim ma-pul">
                     Π {num(total(entries, 'protein'), 1)} · Υ {num(total(entries, 'carbs'), 1)} · Λ {num(total(entries, 'fat'), 1)}
                   </span>
@@ -240,6 +255,7 @@ export function Macros() {
                     {entries.map((e, i) => {
                       const items = itemsOf(e.items)
                       const armed = confirmDelete === e.id
+                      const cost = entryCost(items, e.servings ?? 1, foods)
                       // Taps inside a meal stay there: only its title opens it, not the card's "new meal".
                       return (
                         <li key={e.id} className="ma-entry ma-meal" onClick={(ev) => ev.stopPropagation()}>
@@ -261,6 +277,7 @@ export function Macros() {
                                 <span className="ma-entry-sub">
                                   Π {num(e.protein, 1)} · Υ {num(e.carbs, 1)} · Λ {num(e.fat, 1)}
                                 </span>
+                                {cost.total != null && <span className="ma-entry-sub cost">{costText(cost)}</span>}
                               </span>
                               <span className="ma-entry-kcal">{num(e.kcal, 0)}</span>
                               {items.length ? <Calculator size={13} className="ma-ico" /> : <Pencil size={13} className="ma-ico" />}
@@ -294,6 +311,7 @@ export function Macros() {
                                     <span className="ma-entry-sub">
                                       Π {num(it.protein, 1)} · Υ {num(it.carbs, 1)} · Λ {num(it.fat, 1)}
                                     </span>
+                                    {itemCost(it, foods) != null && <span className="ma-entry-sub cost">{eur(itemCost(it, foods))}</span>}
                                   </span>
                                   <span className="ma-item-kcal">{num(it.kcal, 0)} kcal</span>
                                 </li>

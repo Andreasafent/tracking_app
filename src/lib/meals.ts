@@ -27,8 +27,30 @@ export interface MealItem {
 
 export const itemsOf = (items: unknown): MealItem[] => (Array.isArray(items) ? (items as MealItem[]) : [])
 
-export type Nutrients = { kcal: number; protein: number; carbs: number; fat: number; iron: number; omega3: number }
-export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0, iron: 0, omega3: 0 }
+export type Nutrients = { kcal: number; protein: number; carbs: number; fat: number }
+export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+
+/** What `amount` of a food costs: its price is per kg (grams) or per piece. Null without a price. */
+export function costOf(food: Food | undefined, amount: number): number | null {
+  if (food?.price == null) return null
+  return food.unit === 'piece' ? food.price * amount : (food.price * amount) / 1000
+}
+
+/** The sum of the known costs; `total` is null when nothing is priced, `missing` counts the unpriced ones. */
+export type CostSum = { total: number | null; missing: number }
+export function sumCosts(costs: (number | null)[]): CostSum {
+  const known = costs.filter((c): c is number => c != null)
+  return { total: known.length ? known.reduce((a, c) => a + c, 0) : null, missing: costs.length - known.length }
+}
+
+/** The cost of a stored line, at today's price of its food. */
+export const itemCost = (item: MealItem, foods: Food[]) => costOf(foodOf(item, foods), item.amount)
+
+/** What one serving of a logged entry cost (its lines are for the whole recipe). */
+export function entryCost(items: MealItem[], servings: number, foods: Food[]): CostSum {
+  const sum = sumCosts(items.map((it) => itemCost(it, foods)))
+  return { ...sum, total: sum.total == null ? null : sum.total / Math.max(1, servings) }
+}
 
 export function nutrientsOf(food: Food, amount: number): Nutrients {
   const f = amount / food.per_amount
@@ -37,15 +59,13 @@ export function nutrientsOf(food: Food, amount: number): Nutrients {
     protein: food.protein * f,
     carbs: food.carbs * f,
     fat: food.fat * f,
-    iron: (food.iron ?? 0) * f,
-    omega3: (food.omega3 ?? 0) * f,
   }
 }
 
 /** Scales a stored line (used when its food no longer exists). */
 export function nutrientsOfSaved(item: MealItem, amount: number): Nutrients {
   const f = item.amount ? amount / item.amount : 0
-  return { kcal: item.kcal * f, protein: item.protein * f, carbs: item.carbs * f, fat: item.fat * f, iron: 0, omega3: 0 }
+  return { kcal: item.kcal * f, protein: item.protein * f, carbs: item.carbs * f, fat: item.fat * f }
 }
 
 export const addNutrients = (a: Nutrients, b: Nutrients): Nutrients => ({
@@ -53,8 +73,6 @@ export const addNutrients = (a: Nutrients, b: Nutrients): Nutrients => ({
   protein: a.protein + b.protein,
   carbs: a.carbs + b.carbs,
   fat: a.fat + b.fat,
-  iron: a.iron + b.iron,
-  omega3: a.omega3 + b.omega3,
 })
 
 export const round1 = (v: number) => Math.round(v * 10) / 10
@@ -117,13 +135,13 @@ export const rowsOf = (items: MealItem[], foods: Food[]): Row[] =>
     return food ? { foodId: food.id, amount: it.amount } : { foodId: '', amount: it.amount, saved: it }
   })
 
-export type Line = Row & { food?: Food; n: Nutrients; name: string; unit: string }
+export type Line = Row & { food?: Food; n: Nutrients; cost: number | null; name: string; unit: string }
 
 export function linesOf(rows: Row[], foodById: Map<string, Food>): Line[] {
   return rows.map((r) => {
     const food = foodById.get(r.foodId)
     const n = !r.amount ? ZERO : food ? nutrientsOf(food, r.amount) : r.saved ? nutrientsOfSaved(r.saved, r.amount) : ZERO
-    return { ...r, food, n, name: food?.name ?? r.saved?.food ?? '(διαγραμμένο)', unit: food?.unit ?? r.saved?.unit ?? 'g' }
+    return { ...r, food, n, cost: costOf(food, r.amount ?? 0), name: food?.name ?? r.saved?.food ?? '(διαγραμμένο)', unit: food?.unit ?? r.saved?.unit ?? 'g' }
   })
 }
 

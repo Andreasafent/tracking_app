@@ -133,6 +133,7 @@
 .ca-line { background: var(--panel, var(--surface-2)); border-radius: 16px; padding: 7px 6px 7px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
 .ca-line-text { min-width: 0; display: grid; gap: 1px; }
 .ca-line-name { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ca-line-sub.cost, .ma-entry-sub.cost { font-weight: 700; color: var(--ink); }
 .ca-line-sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-line-amt { display: flex; }
 .la .ca-line .ui-num-input { width: 62px; height: 36px; font-size: 22px; padding: 0 4px; }

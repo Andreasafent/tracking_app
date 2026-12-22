@@ -7,8 +7,9 @@ import { Button, ErrorNote, Field, Loading, NumberInput, Segmented, TextInput, S
 import { useFoods, useMealEntry, useMeals, usePeriods, useSaveMeal, useTrainingPlans, useSavedMeals, useSaveRow } from '../lib/api'
 import type { Json, MealSlot } from '../lib/database.types'
 import { addDays, fmtDay, relativeDayLabel, today } from '../lib/dates'
+import { costText, eur } from '../lib/expenses'
 import { num } from '../lib/format'
-import { addNutrients, amountStep, startAmount, itemsOf, itemsOfLines, linesOf, round1, rowsOf, SLOTS, slotLabel, ZERO, type Nutrients, type Row, type MealItem } from '../lib/meals'
+import { addNutrients, amountStep, startAmount, itemsOf, itemsOfLines, linesOf, round1, rowsOf, SLOTS, slotLabel, sumCosts, ZERO, type Nutrients, type Row, type MealItem } from '../lib/meals'
 import { intakeTarget, macroTargets } from '../lib/training'
 import { useSwipe } from '../lib/useSwipe'
 import '../styles/pages.css'
@@ -110,6 +111,7 @@ export function Calculator() {
   const lines = linesOf(draft.rows, foodById)
   const totals = lines.reduce((a, l) => addNutrients(a, l.n), ZERO)
   const servings = Math.max(1, draft.servings || 1)
+  const cost = sumCosts(lines.filter((l) => l.amount).map((l) => l.cost))
   const per = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, v / servings])) as Nutrients
 
   function log() {
@@ -215,6 +217,11 @@ export function Calculator() {
               <small>kcal</small>
             </div>
             {servings > 1 && <div className="da-caption">σύνολο συνταγής {num(totals.kcal, 0)} kcal</div>}
+            {cost.total != null && (
+              <div className="da-caption">
+                {servings > 1 ? 'κόστος συνταγής' : 'κόστος'} <b>{costText(cost)}</b>
+              </div>
+            )}
             {dayLeft != null && (
               <div className="da-caption ca-dayleft">
                 υπόλοιπο ημέρας <b>{num(dayLeft, 0)}</b>
@@ -255,14 +262,15 @@ export function Calculator() {
                   </dd>
                 </div>
               ))}
-              <div>
-                <dt>Σίδηρος</dt>
-                <dd>{num(per.iron, 1)} mg</dd>
-              </div>
-              <div>
-                <dt>Ω3</dt>
-                <dd>{num(per.omega3, 2)} g</dd>
-              </div>
+              {cost.total != null && (
+                <div>
+                  <dt>Κόστος</dt>
+                  <dd>
+                    {eur(cost.total / servings)}
+                    {cost.missing > 0 && <span className="da-dim"> · {cost.missing} χωρίς τιμή</span>}
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 
@@ -290,6 +298,7 @@ export function Calculator() {
                       <span className="ca-line-sub">
                         {num(l.n.kcal, 0)} kcal · Π {num(l.n.protein, 1)} · Υ {num(l.n.carbs, 1)} · Λ {num(l.n.fat, 1)}
                       </span>
+                      {l.cost != null && <span className="ca-line-sub cost">{eur(l.cost)}</span>}
                     </span>
                     <span className="ca-line-amt">
                       <NumberInput

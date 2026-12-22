@@ -7,8 +7,9 @@ import { Ingredients } from '../components/Ingredients'
 import { Button, ErrorNote, Field, Hero, Loading, NumberInput, Stat, TextInput, Widget } from '../components/ui'
 import { useDeleteRow, useFoods, useSavedMeals, useSaveRow } from '../lib/api'
 import type { Json, SavedMeal } from '../lib/database.types'
+import { costText, eur } from '../lib/expenses'
 import { num } from '../lib/format'
-import { startAmount, addNutrients, entryFromRecipe, itemsOf, itemsOfLines, linesOf, rowsOf, ZERO, type Row } from '../lib/meals'
+import { startAmount, addNutrients, entryFromRecipe, itemsOf, itemsOfLines, linesOf, rowsOf, itemCost, sumCosts, ZERO, type Row } from '../lib/meals'
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -62,6 +63,7 @@ export function Meals() {
           {list.map((m) => {
             const items = itemsOf(m.items)
             const e = entryFromRecipe(items, m.servings, foods)
+            const c = sumCosts(items.map((it) => itemCost(it, foods)))
             return (
               <li key={m.id}>
                 <button
@@ -80,6 +82,10 @@ export function Meals() {
                   </div>
                   <div className="text-right text-sm font-bold">
                     {num(e.kcal, 0)} <span className="text-xs font-medium text-muted">kcal</span>
+                    {c.total != null && (
+                      // The whole recipe; the calories above are per serving.
+                      <div className="text-xs font-medium text-muted">{eur(c.total)}</div>
+                    )}
                   </div>
                 </button>
               </li>
@@ -141,6 +147,7 @@ function MealEditor(props: { meal: SavedMeal | null }) {
   const lines = linesOf(rows, foodById)
   const totals = lines.reduce((a, l) => addNutrients(a, l.n), ZERO)
   const n = Math.max(1, servings || 1)
+  const cost = sumCosts(lines.filter((l) => l.amount).map((l) => l.cost))
   const back = () => {
     writeDraft(draftKey, null)
     navigate('/meals', { replace: true })
@@ -164,6 +171,12 @@ function MealEditor(props: { meal: SavedMeal | null }) {
           <Stat label="Υδατάνθρ." value={num(totals.carbs / n, 1)} unit="g" />
           <Stat label="Λιπαρά" value={num(totals.fat / n, 1)} unit="g" />
         </div>
+        {cost.total != null && (
+          <div className="mt-3 text-sm">
+            Συνολικό κόστος <b>{costText(cost)}</b>
+            {n > 1 && <span className="text-muted"> · {eur(cost.total / n)} ανά μερίδα</span>}
+          </div>
+        )}
       </Widget>
 
       <Widget title="Γεύμα">

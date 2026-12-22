@@ -53,11 +53,10 @@ type FoodRow = {
   carbs: number
   fat: number
   id: string
-  iron: number | null
   kcal: number
   name: string
-  omega3: number | null
   per_amount: number
+  price: number | null
   protein: number
   stock_min: number | null
   stock_pieces: boolean

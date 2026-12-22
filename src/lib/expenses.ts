@@ -6,6 +6,10 @@ const money = new Intl.NumberFormat('el-GR', { minimumFractionDigits: 2, maximum
 export const moneyNum = (v: number) => money.format(v)
 export const eur = (v: number | null | undefined) => (v == null ? '—' : `${money.format(v)} €`)
 
+/** "3,20 €", plus how many ingredients are left out for lack of a price. Empty when nothing is priced. */
+export const costText = (c: { total: number | null; missing: number }) =>
+  c.total == null ? '' : `${money.format(c.total)} €${c.missing ? ` (${c.missing} χωρίς τιμή)` : ''}`
+
 export const RECURRENCES: { value: Recurrence; label: string }[] = [
   { value: 'weekly', label: 'Εβδομαδιαία' },
   { value: 'monthly', label: 'Μηνιαία' },

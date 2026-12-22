@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { eur } from '../lib/expenses'
 import { num } from '../lib/format'
 import { amountStep, type Line } from '../lib/meals'
 import { NumberInput, Widget } from './ui'
@@ -42,6 +43,7 @@ export function Ingredients(props: {
                 <span className="ca-line-sub">
                   {num(l.n.kcal, 0)} kcal · Π {num(l.n.protein, 1)} · Υ {num(l.n.carbs, 1)} · Λ {num(l.n.fat, 1)}
                 </span>
+                {l.cost != null && <span className="ca-line-sub cost">{eur(l.cost)}</span>}
               </span>
               <span className="ca-line-amt">
                 <NumberInput
